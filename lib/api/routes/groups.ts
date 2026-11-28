@@ -505,6 +505,8 @@ export const groupRoutes: RouteDefinition[] = [
         });
         return { message: messageView(row, await loadTargetFoods([row], user.id)) };
       }
+      // Commenting on members' days is reviewing them: Pro. On Plus the owner can only look.
+      await requireReviews(user.id);
       const memberId = parent?.toUserId ?? body.memberId;
       if (!memberId) {
         throw new ApiError(400, "invalid_request", "Pass memberId or replyToId.");
@@ -660,9 +662,9 @@ export const groupRoutes: RouteDefinition[] = [
   },
   {
     // The owner's review board for a day: each member's status, and a calendar of days to review.
+    // Any owner can look (Plus sees members' days read-only); marking, reacting and commenting are Pro.
     async handler({ params, url, user }) {
       const query = readQuery(url, z.object({ date: ymdSchema.optional(), from: ymdSchema.optional(), to: ymdSchema.optional() }));
-      await requireReviews(user.id);
       return loadReviewBoard({ ...query, groupId: params.id ?? "", ownerId: user.id });
     },
     method: "GET",

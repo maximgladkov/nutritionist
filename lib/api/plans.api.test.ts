@@ -176,15 +176,31 @@ describe("what plans allow", () => {
     assert.equal((await plan()).usage.groups.used, 3);
   });
 
-  it("keeps reviewing members' days for Pro", async () => {
+  it("keeps reviewing members' days for Pro; Plus only looks", async () => {
     await givePlan(me.userId, "plus");
     const group = (await createGroup("Clients")).body.group;
+    // Plus opens the same day pages as a Pro coach, read-only.
     const board = await api("GET", `/groups/${group.id}/reviews`, { token: me.accessToken });
-    assert.equal(board.status, 403);
-    assert.equal(board.body.error.details.feature, "reviews");
+    assert.equal(board.status, 200, JSON.stringify(board.body));
+
+    const member = await signIn("plus-member@example.com");
+    const joined = await api("POST", `/invites/${group.joinCode}/join`, { body: { sharing: true }, token: member.accessToken });
+    assert.equal(joined.status, 201, JSON.stringify(joined.body));
+    const comment = () =>
+      api("POST", `/groups/${group.id}/messages`, { body: { body: "Nice day", memberId: member.userId }, token: me.accessToken });
+    const blocked = await comment();
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.body.error.details.feature, "reviews");
+    const mark = () =>
+      api("PUT", `/groups/${group.id}/members/${member.userId}/days/${board.body.date}/review`, {
+        body: { reviewed: true },
+        token: me.accessToken,
+      });
+    assert.equal((await mark()).status, 403);
 
     await givePlan(me.userId, "pro10");
-    assert.equal((await api("GET", `/groups/${group.id}/reviews`, { token: me.accessToken })).status, 200);
+    assert.equal((await comment()).status, 201);
+    assert.equal((await mark()).status, 200);
   });
 
   it("counts a Pro coach's active clients, who keep their own plan", async () => {
