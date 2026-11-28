@@ -30,15 +30,21 @@ import { assistantSettingsSchema } from "../../assistant/settings.ts";
 // Known preferences and their allowed values; anything else is rejected, so stored preferences
 // stay well-formed for every client.
 const NUTRIENT_KEYS = ["kcal", "protein", "carbs", "fat"] as const;
+export const ACTIVITY_LEVELS = ["sedentary", "light", "active", "very_active"] as const;
 export const preferencesSchema = z
   .object({
     // Sent whole: it replaces what was chosen before.
     assistant: assistantSettingsSchema,
+    // How active a normal week is, from onboarding; the app works the calorie goal out from it.
+    activityLevel: z.enum(ACTIVITY_LEVELS),
     // Order nutrients appear in across the app; must list each nutrient exactly once.
     nutrientOrder: z
       .array(z.enum(NUTRIENT_KEYS))
       .length(NUTRIENT_KEYS.length)
       .refine((order) => new Set(order).size === order.length, "List each nutrient once."),
+    // "pending" only on an account made by an app with the onboarding flow (see auth.ts), until
+    // the person finishes it. Missing means there's nothing to walk through.
+    onboarding: z.enum(["pending", "done"]),
   })
   .partial()
   .strict();

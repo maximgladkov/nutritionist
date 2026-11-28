@@ -20,6 +20,11 @@ const MAX_PASSWORD_FAILURES_PER_WINDOW = 10;
 // no table of its own. A consumed row can never be used to sign in.
 const PASSWORD_FAILURE_HASH = "password-failure";
 
+// A new account made from an app that has the onboarding flow starts with it pending, so that app
+// walks the person through it once. Older apps don't ask, and their new accounts never get it, so
+// a later app update doesn't send someone who's already settled in through it.
+const NEW_ACCOUNT_ONBOARDING = { profile: { create: { preferences: { onboarding: "pending" } } } };
+
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email({ message: "Enter a valid email address." }));
 
 function sameHash(a: string, b: string): boolean {
@@ -56,6 +61,7 @@ async function verifyEmailSignIn({ request }: { request: Request }) {
       code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
       deviceName: z.string().max(120).optional(),
       email: emailSchema,
+      onboarding: z.boolean().optional(),
     }),
   );
   const now = apiDeps().now();
@@ -77,13 +83,14 @@ async function verifyEmailSignIn({ request }: { request: Request }) {
   if (consumed.count === 0) {
     throw unauthorized("That code expired. Request a new one.");
   }
-  return signInEmail(body.email, body.deviceName);
+  return signInEmail(body.email, body.deviceName, body.onboarding === true);
 }
 
-async function signInEmail(email: string, deviceName: string | undefined) {
+// `onboarding`: the app has the onboarding flow, so a new account starts with it pending.
+async function signInEmail(email: string, deviceName: string | undefined, onboarding = false) {
   const now = apiDeps().now();
   const user = await prisma.user.upsert({
-    create: { email, emailVerified: now },
+    create: { email, emailVerified: now, ...(onboarding ? NEW_ACCOUNT_ONBOARDING : {}) },
     update: {},
     where: { email },
   });
@@ -135,7 +142,7 @@ async function verifiedAppleIdentity(identityToken: string) {
 
 // Finds the account for an Apple ID: first by the Apple identity, then by a verified,
 // non-relay email that already has an account, else a new account.
-async function resolveAppleUser(apple: Awaited<ReturnType<typeof verifiedAppleIdentity>>) {
+async function resolveAppleUser(apple: Awaited<ReturnType<typeof verifiedAppleIdentity>>, onboarding = false) {
   const identity = await prisma.channelIdentity.findUnique({
     include: { user: true },
     where: { provider_providerUserId: { provider: "apple", providerUserId: apple.sub } },
@@ -153,6 +160,7 @@ async function resolveAppleUser(apple: Awaited<ReturnType<typeof verifiedAppleId
       data: {
         email: email && !owner ? email : null,
         emailVerified: email && !owner ? apiDeps().now() : null,
+        ...(onboarding ? NEW_ACCOUNT_ONBOARDING : {}),
       },
     }));
   await prisma.channelIdentity.create({ data: { provider: "apple", providerUserId: apple.sub, userId: user.id } });
@@ -166,6 +174,7 @@ const appleBodySchema = z.object({
   deviceName: z.string().max(120).optional(),
   fullName: z.string().trim().max(80).optional(),
   identityToken: z.string().min(20),
+  onboarding: z.boolean().optional(),
 });
 
 export { verifiedAppleIdentity };
@@ -176,7 +185,7 @@ export const authRoutes: RouteDefinition[] = [
     async handler({ request }) {
       const body = await readJson(request, appleBodySchema);
       const apple = await verifiedAppleIdentity(body.identityToken);
-      const user = await resolveAppleUser(apple);
+      const user = await resolveAppleUser(apple, body.onboarding === true);
       // Apple shares the name only the first time, so it's kept if there's none yet.
       if (body.fullName) {
         await fillProfileDetails(user.id, { name: body.fullName });
