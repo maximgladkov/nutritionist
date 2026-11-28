@@ -155,7 +155,11 @@ function groundingQueries(food: RecognizedFood): string[] {
 async function candidatesFor(food: RecognizedFood, embedding: number[] | undefined, country?: string): Promise<FoodSummary[]> {
   const queries = groundingQueries(food);
   const [spelling, genericByName, genericByMeaning, meaning] = await Promise.all([
-    searchFoods(queries, country, SPELLING_CANDIDATES),
+    // A failed search leaves the food to the estimate rather than failing the whole photo.
+    searchFoods(queries, country, SPELLING_CANDIDATES).catch((error: unknown) => {
+      console.warn("api: spelling search failed for grounding", error);
+      return [];
+    }),
     // Plain foods (a fried egg, toast, brewed coffee) live in the generic reference table.
     searchGenericFoods(queries, GENERIC_CANDIDATES).catch(() => []),
     embedding ? searchGenericFoodsByMeaning(embedding, GENERIC_CANDIDATES).catch(() => []) : Promise.resolve([]),

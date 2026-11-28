@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client.ts";
 import { pickNutriments } from "./catalog-product-query.ts";
+import { concurrencyLimit } from "./concurrency.ts";
 import {
   pickProductName,
   preferredLanguageForCountry,
@@ -60,6 +61,10 @@ export async function findOffProductByBarcode(
 // Grounding a meal runs many at once, so wait for a free connection instead of Prisma's default
 // 2 s, which failed busy requests outright.
 const SEARCH_TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 10_000 };
+// A meal photo still starts dozens of these at once, more than Accelerate's pool hands out
+// transactions for, and those that waited past maxWait failed the whole photo (P2028). Queue them
+// here instead, a few at a time per instance, so each one starts as soon as it is let through.
+const searchSlot = concurrencyLimit(4);
 
 export async function searchOffProductsByName(
   query: string,
@@ -69,7 +74,7 @@ export async function searchOffProductsByName(
   if (tokens.length === 0) {
     return [];
   }
-  const rows = await prisma.$transaction(async (tx) => {
+  const rows = await searchSlot(() => prisma.$transaction(async (tx) => {
     await tx.$queryRaw(setWordSimilarityThresholdSql());
     return tx.$queryRaw<OffProductRow[]>`
       SELECT
@@ -82,7 +87,7 @@ export async function searchOffProductsByName(
       ORDER BY ${countryFirstSql(options.country)} ${productSearchOrderSql(query, { branded: true })}
       LIMIT ${options.pageSize}
     `;
-  }, SEARCH_TRANSACTION_OPTIONS);
+  }, SEARCH_TRANSACTION_OPTIONS));
   return rows.map((row) => offRowToProduct(row, options.country));
 }
 
@@ -94,7 +99,7 @@ export async function searchCatalogProductsFuzzy(
   if (tokens.length === 0) {
     return [];
   }
-  const rows = await prisma.$transaction(async (tx) => {
+  const rows = await searchSlot(() => prisma.$transaction(async (tx) => {
     await tx.$queryRaw(setWordSimilarityThresholdSql());
     return tx.$queryRaw<CatalogProductRow[]>`
       SELECT "id", "barcode", "name", "brands", "quantity", "servingSize", "nutriments"
@@ -104,7 +109,7 @@ export async function searchCatalogProductsFuzzy(
       ORDER BY ${productSearchOrderSql(query, { branded: true })}
       LIMIT ${pageSize}
     `;
-  }, SEARCH_TRANSACTION_OPTIONS);
+  }, SEARCH_TRANSACTION_OPTIONS));
   return rows.map(catalogRowToProduct);
 }
 
