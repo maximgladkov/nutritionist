@@ -26,6 +26,8 @@
     "db:import-off": "node --experimental-strip-types scripts/import-off-products.ts",
     "db:embed-products": "node --experimental-strip-types scripts/embed-products.ts",
     "db:import-usda": "node --experimental-strip-types scripts/import-usda-foods.ts",
+    "review:hash": "node --experimental-strip-types --no-warnings scripts/review-password-hash.ts",
+    "review:seed": "node --experimental-strip-types --no-warnings --import ./scripts/test/register.mjs scripts/seed-review-account.ts",
     "postinstall": "prisma generate && node node_modules/@heroui-pro/react/dist/postinstall/index.js",
     "build:eve": "eve build",
     "dev:eve": "eve dev",
