@@ -719,6 +719,8 @@ model Recipe {
   name        String
   description String?
   servings    Int
+  // The whole dish once cooked; null when not weighed, and the ingredients' raw weight stands in.
+  cookedWeightGrams Float?
   minutes     Int?
   steps       String[]
   items       RecipeItem[]
