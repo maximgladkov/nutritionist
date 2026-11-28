@@ -42,12 +42,66 @@ describe("recipes", () => {
     assert.equal((await api("GET", "/recipes")).status, 401);
   });
 
-  it("log as many servings as were eaten", async () => {
+  it("log as many servings as were eaten, as one food", async () => {
     const recipe = await create();
+    assert.equal(recipe.rawWeightGrams, 500);
+    assert.equal(recipe.cookedWeightGrams, null);
     const { body, status } = await api("POST", `/recipes/${recipe.id}/log`, { body: { label: "dinner", servings: 0.5 }, token: session.accessToken });
     assert.equal(status, 201, JSON.stringify(body));
-    assert.deepEqual(body.meal.items.map((item: { amount: number }) => item.amount).sort(), [50, 75]);
+    assert.equal(body.meal.items.length, 1);
+    const [item] = body.meal.items;
+    assert.equal(item.name, "Chicken rice");
+    assert.equal(item.amount, 125);
+    assert.equal(item.unit, "g");
+    assert.deepEqual(item.serving, { grams: 250, label: "servings (250 g)" });
     assert.equal(Math.round(body.meal.totals.energyKcal), 215);
+    assert.equal(Math.round(body.meal.totals.proteins), 24);
+  });
+
+  it("log a third of a portion", async () => {
+    const recipe = await create();
+    const { body } = await api("POST", `/recipes/${recipe.id}/log`, {
+      body: { label: "lunch", servingLabel: "servings (250 g)", servings: 1 / 3 },
+      token: session.accessToken,
+    });
+    assert.equal(body.meal.items[0].amount, 83.3);
+    assert.equal(Math.round(body.meal.totals.energyKcal), 143);
+  });
+
+  it("log grams of the cooked dish, scaled by its cooked weight", async () => {
+    const recipe = await create();
+    // Without a cooked weight the raw ingredients' 500 g stand in: 100 g is a fifth.
+    const raw = await api("POST", `/recipes/${recipe.id}/log`, { body: { grams: 100, label: "breakfast" }, token: session.accessToken });
+    assert.equal(Math.round(raw.body.meal.totals.energyKcal), 172);
+    assert.equal(raw.body.meal.items[0].serving, null);
+    const patched = await api("PATCH", `/recipes/${recipe.id}`, { body: { cookedWeightGrams: 400 }, token: session.accessToken });
+    assert.equal(patched.status, 200, JSON.stringify(patched.body));
+    assert.equal(patched.body.recipe.cookedWeightGrams, 400);
+    // Cooked down to 400 g, 100 g is a quarter of the dish.
+    const cooked = await api("POST", `/recipes/${recipe.id}/log`, { body: { grams: 100, label: "dinner" }, token: session.accessToken });
+    assert.equal(Math.round(cooked.body.meal.totals.energyKcal), 215);
+    assert.equal(Math.round(cooked.body.meal.totals.proteins), 24);
+    // A portion is half the cooked dish now.
+    const portion = await api("POST", `/recipes/${recipe.id}/log`, { body: { label: "snack", servings: 1 }, token: session.accessToken });
+    assert.equal(portion.body.meal.items[0].amount, 200);
+    assert.equal(Math.round(portion.body.meal.totals.energyKcal), 430);
+    assert.equal((await api("PATCH", `/recipes/${recipe.id}`, { body: { cookedWeightGrams: 400 }, token: other.accessToken })).status, 404);
+  });
+
+  it("saves a weight given while logging", async () => {
+    const recipe = await create();
+    const { body } = await api("POST", `/recipes/${recipe.id}/log`, {
+      body: { cookedWeightGrams: 800, grams: 200, label: "dinner" },
+      token: session.accessToken,
+    });
+    assert.equal(Math.round(body.meal.totals.energyKcal), 215);
+    assert.equal((await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).body.recipe.cookedWeightGrams, 800);
+  });
+
+  it("refuses servings and grams together", async () => {
+    const recipe = await create();
+    const { status } = await api("POST", `/recipes/${recipe.id}/log`, { body: { grams: 100, label: "dinner", servings: 1 }, token: session.accessToken });
+    assert.equal(status, 400);
   });
 
   it("can be deleted, leaving what was logged", async () => {
@@ -55,7 +109,7 @@ describe("recipes", () => {
     await api("POST", `/recipes/${recipe.id}/log`, { body: { label: "dinner" }, token: session.accessToken });
     assert.equal((await api("DELETE", `/recipes/${recipe.id}`, { token: session.accessToken })).status, 204);
     assert.equal((await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).status, 404);
-    assert.equal(await prisma.mealItem.count({ where: { meal: { userId: session.userId } } }), 2);
+    assert.equal(await prisma.mealItem.count({ where: { meal: { userId: session.userId } } }), 1);
   });
 });
 
