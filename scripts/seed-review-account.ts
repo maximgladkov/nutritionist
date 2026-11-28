@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 
-// Fills the App Store review account with a lived-in week: profile, goals, two weeks of weights,
-// a week of meals, and a coach's group with a notice and a comment on yesterday. It goes through
+// Fills the App Store review account with a lived-in week: a US, English-language profile, goals,
+// two weeks of weights, a week of meals and Apple Health activity, saved meals, and a coach's group with a notice and a comment on yesterday. It goes through
 // the API's own route handlers in-process, so the data is what the app itself would write.
 //
 // Runs against whatever DATABASE_URL points at. Without --yes it only prints the target and
@@ -92,9 +92,8 @@ async function person(email: string, name: string, profile: Record<string, unkno
   await ensureEmailIdentity(user.id, email);
   const tokens = await issueTokens(user.id, "Review seed");
   const me = await call<{ name: string | null }>("GET", "/me", tokens.accessToken);
-  if (!me.name) {
-    await call("PATCH", "/me", tokens.accessToken, { name, ...profile });
-  }
+  // Demo accounts are American and in English, whatever the server would guess.
+  await call("PATCH", "/me", tokens.accessToken, { country: "US", locale: "en", ...(me.name ? {} : { name, ...profile }) });
   return { email, name, refreshToken: tokens.refreshToken, token: tokens.accessToken, userId: user.id };
 }
 
@@ -205,6 +204,25 @@ try {
   }));
   await call("POST", "/me/weights/import", reviewer.token, { entries: weights });
   const meals = await logWeek(reviewer, today, WEEK, values.timezone);
+  // Steps and active calories, as Apple Health would share them.
+  await call("PUT", "/me/activity", reviewer.token, {
+    days: Array.from({ length: 7 }, (_, index) => ({
+      activeKcal: [412, 538, 365, 601, 447, 520, 188][index],
+      date: shiftDate(today, index - 6),
+      steps: [8120, 10450, 6930, 12210, 8875, 9640, 3150][index],
+    })),
+  });
+  // Meals saved for one-tap logging.
+  const saved = await call<{ savedMeals: { name: string }[] }>("GET", "/saved-meals", reviewer.token);
+  const SAVED: [string, (keyof typeof FOODS)[]][] = [
+    ["Usual breakfast", ["oats", "berries", "coffee"]],
+    ["Post-workout lunch", ["chicken", "rice", "broccoli"]],
+    ["Afternoon snack", ["yogurt", "almonds"]],
+  ];
+  for (const [name, foods] of SAVED) {
+    if (saved.savedMeals.some((meal) => meal.name === name)) continue;
+    await call("POST", "/saved-meals", reviewer.token, { items: foods.map(item), name });
+  }
 
   // A coach's group the review account belongs to. The coach owns it, so the review account
   // stays on Free like a new user and never hits a plan limit by being an owner.
