@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { prisma } from "../prisma.ts";
 import { getUserFromRequest } from "../session.ts";
+import { hashReviewPassword } from "./review-accounts.ts";
 import { api, closeDatabase, emails, installFakes, resetDatabase, signIn } from "./test/harness.ts";
 
 before(async () => {
@@ -76,6 +77,103 @@ describe("email code sign-in", () => {
     assert.equal(badEmail.body.error.code, "invalid_request");
     const badCode = await api("POST", "/auth/email/verify", { body: { code: "12", email: "a@example.com" } });
     assert.equal(badCode.status, 400);
+  });
+});
+
+describe("review account password sign-in", () => {
+  const password = "correct horse battery";
+  let previous: string | undefined;
+
+  before(async () => {
+    previous = process.env.REVIEW_ACCOUNTS;
+    const hash = await hashReviewPassword(password);
+    const other = await hashReviewPassword("another one");
+    process.env.REVIEW_ACCOUNTS = `Review@Example.com:${hash}, locked@example.com:${hash},second@example.com:${other}`;
+  });
+  after(() => {
+    if (previous === undefined) delete process.env.REVIEW_ACCOUNTS;
+    else process.env.REVIEW_ACCOUNTS = previous;
+  });
+
+  it("asks a review account for its password instead of sending a code", async () => {
+    const sent = emails.length;
+    const start = await api("POST", "/auth/email/start", { body: { email: " review@example.com " } });
+    assert.equal(start.status, 200);
+    assert.deepEqual(start.body, { method: "password" });
+    assert.equal(emails.length, sent, "no code is emailed");
+  });
+
+  it("signs the review account in with the right password, like an email code does", async () => {
+    const result = await api("POST", "/auth/password", {
+      body: { deviceName: "iPhone", email: "REVIEW@example.com", password },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.tokenType, "Bearer");
+    assert.equal(result.body.user.email, "review@example.com");
+    assert.deepEqual(result.body.user.linkedChannels, ["email"]);
+    assert.equal((await api("GET", "/me", { token: result.body.accessToken })).status, 200);
+    const refreshed = await api("POST", "/auth/refresh", { body: { refreshToken: result.body.refreshToken } });
+    assert.equal(refreshed.status, 200);
+
+    const again = await api("POST", "/auth/password", { body: { email: "review@example.com", password } });
+    assert.equal(again.body.user.id, result.body.user.id, "the same account every time");
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "review@example.com" } });
+    assert.ok(user.emailVerified);
+  });
+
+  it("rejects a wrong password, and another review account's password", async () => {
+    const wrong = await api("POST", "/auth/password", { body: { email: "review@example.com", password: "nope" } });
+    assert.equal(wrong.status, 401);
+    assert.equal(wrong.body.error.code, "unauthorized");
+    assert.equal(wrong.body.accessToken, undefined);
+    const swapped = await api("POST", "/auth/password", { body: { email: "review@example.com", password: "another one" } });
+    assert.equal(swapped.status, 401);
+    const second = await api("POST", "/auth/password", { body: { email: "second@example.com", password: "another one" } });
+    assert.equal(second.status, 200);
+  });
+
+  it("never lets an email outside the list use a password", async () => {
+    await signIn("regular@example.com");
+    const result = await api("POST", "/auth/password", { body: { email: "regular@example.com", password } });
+    assert.equal(result.status, 401);
+    assert.equal(result.body.error.message, "That email or password is not correct.");
+    const missing = await api("POST", "/auth/password", { body: { email: "nobody@example.com", password } });
+    assert.equal(missing.status, 401);
+    assert.equal(await prisma.user.count({ where: { email: "nobody@example.com" } }), 0);
+  });
+
+  it("stops accepting passwords after ten failures in fifteen minutes", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const result = await api("POST", "/auth/password", { body: { email: "locked@example.com", password: "guess" } });
+      assert.equal(result.status, 401);
+    }
+    const limited = await api("POST", "/auth/password", { body: { email: "locked@example.com", password } });
+    assert.equal(limited.status, 429);
+    assert.equal(limited.body.error.code, "too_many_requests");
+  });
+
+  it("keeps email codes working for everyone else, and failures never become usable codes", async () => {
+    const start = await api("POST", "/auth/email/start", { body: { email: "normal@example.com" } });
+    assert.equal(start.status, 204);
+    const code = emails.at(-1)?.code;
+    assert.equal(emails.at(-1)?.email, "normal@example.com");
+    const verified = await api("POST", "/auth/email/verify", { body: { code, email: "normal@example.com" } });
+    assert.equal(verified.status, 200);
+    const bogus = await api("POST", "/auth/email/verify", { body: { code: "123456", email: "locked@example.com" } });
+    assert.equal(bogus.status, 401);
+    assert.equal(bogus.body.error.message, "That code expired. Request a new one.");
+  });
+
+  it("does nothing special when no review accounts are configured", async () => {
+    const saved = process.env.REVIEW_ACCOUNTS;
+    delete process.env.REVIEW_ACCOUNTS;
+    try {
+      assert.equal((await api("POST", "/auth/email/start", { body: { email: "review@example.com" } })).status, 204);
+      const result = await api("POST", "/auth/password", { body: { email: "review@example.com", password } });
+      assert.equal(result.status, 401);
+    } finally {
+      process.env.REVIEW_ACCOUNTS = saved;
+    }
   });
 });
 

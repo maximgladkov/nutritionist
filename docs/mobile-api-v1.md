@@ -68,10 +68,14 @@ Mobile sign-in uses an email one-time code. The current magic link is awkward to
 
 ```
 POST /api/v1/auth/email/start    { email }                → 204   (sends a 6-digit code via Resend)
+                                                          → 200 { method: "password" }   (review accounts only; no code is sent)
 POST /api/v1/auth/email/verify   { email, code }          → { accessToken, refreshToken, expiresIn, user }
+POST /api/v1/auth/password       { email, password }      → { accessToken, refreshToken, expiresIn, user }   (review accounts only)
 POST /api/v1/auth/refresh        { refreshToken }         → { accessToken, refreshToken, expiresIn }
 POST /api/v1/auth/logout         { refreshToken }         → 204
 ```
+
+App Store review accounts sign in with a password instead, because reviewers can't read the code email. Only emails in `REVIEW_ACCOUNTS` (comma-separated `email:hash`, made by `yarn review:hash --email …`) have one; every other email gets 401 there. Ten wrong passwords in 15 minutes lock that email out for the rest of the window.
 
 Sign in with Apple (`POST /auth/apple`) is not built yet. It becomes required once any third-party sign-in ships on iOS.
 

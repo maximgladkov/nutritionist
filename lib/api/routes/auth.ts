@@ -4,6 +4,7 @@ import { ensureEmailIdentity } from "../../identity.ts";
 import { prisma } from "../../prisma.ts";
 import { fillProfileDetails } from "../../profile.ts";
 import { apiDeps } from "../deps.ts";
+import { acceptsPassword, checkReviewPassword } from "../review-accounts.ts";
 import { ApiError, unauthorized } from "../errors.ts";
 import { json, noContent, readJson } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
@@ -14,6 +15,10 @@ const CODE_TTL_MS = 10 * 60_000;
 const MAX_ATTEMPTS = 5;
 const MAX_CODES_PER_WINDOW = 5;
 const CODE_WINDOW_MS = 15 * 60_000;
+const MAX_PASSWORD_FAILURES_PER_WINDOW = 10;
+// Failed password attempts are kept as spent email-code rows with this hash, so the limit needs
+// no table of its own. A consumed row can never be used to sign in.
+const PASSWORD_FAILURE_HASH = "password-failure";
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email({ message: "Enter a valid email address." }));
 
@@ -26,6 +31,10 @@ function sameHash(a: string, b: string): boolean {
 async function startEmailSignIn({ request }: { request: Request }) {
   const body = await readJson(request, z.object({ email: emailSchema, locale: z.string().optional() }));
   const now = apiDeps().now();
+  // A review account signs in with its password: the app asks for it instead of a code.
+  if (acceptsPassword(body.email)) {
+    return json({ method: "password" });
+  }
   const recent = await prisma.emailLoginCode.count({
     where: { createdAt: { gte: new Date(now.getTime() - CODE_WINDOW_MS) }, email: body.email },
   });
@@ -68,17 +77,51 @@ async function verifyEmailSignIn({ request }: { request: Request }) {
   if (consumed.count === 0) {
     throw unauthorized("That code expired. Request a new one.");
   }
+  return signInEmail(body.email, body.deviceName);
+}
+
+async function signInEmail(email: string, deviceName: string | undefined) {
+  const now = apiDeps().now();
   const user = await prisma.user.upsert({
-    create: { email: body.email, emailVerified: now },
+    create: { email, emailVerified: now },
     update: {},
-    where: { email: body.email },
+    where: { email },
   });
   if (!user.emailVerified) {
     await prisma.user.update({ data: { emailVerified: now }, where: { id: user.id } });
   }
-  await ensureEmailIdentity(user.id, body.email);
-  const tokens = await issueTokens(user.id, body.deviceName);
+  await ensureEmailIdentity(user.id, email);
+  const tokens = await issueTokens(user.id, deviceName);
   return json({ ...tokens, user: await toMeView(user.id) });
+}
+
+// Only emails in REVIEW_ACCOUNTS have a password (see review-accounts.ts).
+async function passwordSignIn({ request }: { request: Request }) {
+  const body = await readJson(
+    request,
+    z.object({ deviceName: z.string().max(120).optional(), email: emailSchema, password: z.string().min(1).max(200) }),
+  );
+  if (!acceptsPassword(body.email)) {
+    throw unauthorized("That email or password is not correct.");
+  }
+  const now = apiDeps().now();
+  const failures = await prisma.emailLoginCode.count({
+    where: {
+      codeHash: PASSWORD_FAILURE_HASH,
+      createdAt: { gte: new Date(now.getTime() - CODE_WINDOW_MS) },
+      email: body.email,
+    },
+  });
+  if (failures >= MAX_PASSWORD_FAILURES_PER_WINDOW) {
+    throw new ApiError(429, "too_many_requests", "Too many attempts. Try again in a few minutes.");
+  }
+  if (!(await checkReviewPassword(body.email, body.password))) {
+    await prisma.emailLoginCode.create({
+      data: { codeHash: PASSWORD_FAILURE_HASH, consumedAt: now, email: body.email, expiresAt: now },
+    });
+    throw unauthorized("That email or password is not correct.");
+  }
+  return signInEmail(body.email, body.deviceName);
 }
 
 async function verifiedAppleIdentity(identityToken: string) {
@@ -146,6 +189,7 @@ export const authRoutes: RouteDefinition[] = [
   },
   { auth: false, handler: startEmailSignIn, method: "POST", path: "/auth/email/start" },
   { auth: false, handler: verifyEmailSignIn, method: "POST", path: "/auth/email/verify" },
+  { auth: false, handler: passwordSignIn, method: "POST", path: "/auth/password" },
   {
     auth: false,
     async handler({ request }) {
