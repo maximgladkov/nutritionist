@@ -5,7 +5,7 @@ import { INFO_SECTIONS, myInfo } from "../assistant/my-info.ts";
 import { prisma } from "../prisma.ts";
 import { composeRecipe } from "../recipes.ts";
 import { upsertMealItems } from "../meals.ts";
-import { api, closeDatabase, installFakes, resetDatabase, seedGenericFood, seedOffProduct, signIn, type Session, givePlan } from "./test/harness.ts";
+import { api, closeDatabase, installFakes, resetDatabase, seedGenericFood, seedOffProduct, signIn, type Session, givePlan, uploadPng } from "./test/harness.ts";
 
 const ITEMS = [
   { amount: 300, name: "Chicken", nutrimentsPer100g: { energyKcal100g: 200, proteins100g: 30 }, unit: "g" as const },
@@ -102,6 +102,32 @@ describe("recipes", () => {
     const recipe = await create();
     const { status } = await api("POST", `/recipes/${recipe.id}/log`, { body: { grams: 100, label: "dinner", servings: 1 }, token: session.accessToken });
     assert.equal(status, 400);
+  });
+
+  it("keep photos in the order they're put in", async () => {
+    const recipe = await create();
+    assert.deepEqual(recipe.photos, []);
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const uploadId = await uploadPng(session.accessToken);
+      const added = await api("POST", `/recipes/${recipe.id}/photos`, { body: { uploadId }, token: session.accessToken });
+      assert.equal(added.status, 201, JSON.stringify(added.body));
+      ids.push(added.body.recipe.photos.at(-1).id);
+    }
+    const listed = (await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).body.recipe.photos;
+    assert.deepEqual(listed.map((photo: { id: string }) => photo.id), ids);
+    assert.match(listed[0].url, /^\/api\/v1\/uploads\/.+\/content$/);
+    const reversed = [...ids].reverse();
+    const ordered = await api("PUT", `/recipes/${recipe.id}/photos/order`, { body: { photoIds: reversed }, token: session.accessToken });
+    assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+    assert.deepEqual(ordered.body.recipe.photos.map((photo: { id: string }) => photo.id), reversed);
+    assert.equal((await api("PUT", `/recipes/${recipe.id}/photos/order`, { body: { photoIds: reversed.slice(1) }, token: session.accessToken })).status, 400);
+    assert.equal((await api("PUT", `/recipes/${recipe.id}/photos/order`, { body: { photoIds: reversed }, token: other.accessToken })).status, 404);
+    const stranger = await uploadPng(other.accessToken);
+    assert.equal((await api("POST", `/recipes/${recipe.id}/photos`, { body: { uploadId: stranger }, token: session.accessToken })).status, 404);
+    assert.equal((await api("DELETE", `/recipes/${recipe.id}/photos/${ids[1]}`, { token: session.accessToken })).status, 204);
+    const left = (await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).body.recipe.photos;
+    assert.deepEqual(left.map((photo: { id: string }) => photo.id), [ids[2], ids[0]]);
   });
 
   it("can be deleted, leaving what was logged", async () => {

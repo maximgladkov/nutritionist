@@ -1,12 +1,16 @@
 import { z } from "zod";
 import {
+  addRecipePhoto,
   composeRecipe,
   createRecipe,
   deleteRecipe,
   getRecipe,
   listRecipes,
   logRecipe,
+  orderRecipePhotos,
+  RecipePhotoOrderError,
   RecipeWeightError,
+  removeRecipePhoto,
   setRecipeCookedWeight,
   type RecipeView,
 } from "../../recipes.ts";
@@ -17,6 +21,7 @@ import type { RouteDefinition } from "../router.ts";
 import { mealItemInputSchema, mealLabelSchema, ymdSchema } from "../schemas.ts";
 import { mealWithPhotos } from "../views.ts";
 import { assertNotFuture, toMealItemInputs } from "./meals.ts";
+import { requireOwnedAttachments } from "./uploads.ts";
 
 // The whole dish once cooked, in grams.
 const cookedWeightSchema = z.number().positive().max(50_000);
@@ -54,6 +59,47 @@ async function requireRecipe(userId: string, id: string | undefined): Promise<Re
 }
 
 export const recipeRoutes: RouteDefinition[] = [
+  {
+    // A photo uploaded through /uploads, added after the recipe's others.
+    async handler({ params, request, user }) {
+      const body = await readJson(request, z.object({ uploadId: z.string().min(1) }).strict());
+      await requireRecipe(user.id, params.id);
+      await requireOwnedAttachments(user.id, [body.uploadId]);
+      return { recipe: await addRecipePhoto(user.id, params.id ?? "", body.uploadId) };
+    },
+    method: "POST",
+    path: "/recipes/:id/photos",
+  },
+  {
+    // Puts the recipe's photos in the order given; it must name every photo the recipe has.
+    async handler({ params, request, user }) {
+      const body = await readJson(request, z.object({ photoIds: z.array(z.string().min(1)).max(100) }).strict());
+      try {
+        const recipe = await orderRecipePhotos(user.id, params.id ?? "", body.photoIds);
+        if (!recipe) {
+          throw notFound("Recipe not found.");
+        }
+        return { recipe };
+      } catch (error) {
+        if (error instanceof RecipePhotoOrderError) {
+          throw invalid(error.message);
+        }
+        throw error;
+      }
+    },
+    method: "PUT",
+    path: "/recipes/:id/photos/order",
+  },
+  {
+    async handler({ params, user }) {
+      if (!(await removeRecipePhoto(user.id, params.id ?? "", params.photoId ?? ""))) {
+        throw notFound("Recipe not found.");
+      }
+      return noContent();
+    },
+    method: "DELETE",
+    path: "/recipes/:id/photos/:photoId",
+  },
   {
     handler: async ({ user }) => ({ recipes: await listRecipes(user.id) }),
     method: "GET",

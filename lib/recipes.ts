@@ -3,6 +3,7 @@ import { previewMealItems, upsertMealItems, type MealItemInput, type MealView } 
 import { computeItemNutrition, NUTRIENT_KEYS, sumNutrients, type AmountUnit, type NutrientValues } from "./nutrition.ts";
 import type { ProductNutriments } from "./open-food-facts.ts";
 import { prisma } from "./prisma.ts";
+import { attachmentUrl, type PhotoView } from "./api/views.ts";
 
 export type RecipeIngredient = {
   amount: number;
@@ -33,11 +34,15 @@ export type RecipeContent = {
   totals: NutrientValues;
 };
 
-export type RecipeView = RecipeContent & { createdAt: string; id: string; updatedAt: string };
+// Photos come in the order the person put them.
+export type RecipeView = RecipeContent & { createdAt: string; id: string; photos: PhotoView[]; updatedAt: string };
 
-type RecipeRow = Prisma.RecipeGetPayload<{ include: { items: true } }>;
+const include = {
+  items: { orderBy: { sortOrder: "asc" } },
+  photos: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
+} satisfies Prisma.RecipeInclude;
 
-const include = { items: { orderBy: { sortOrder: "asc" } } } as const;
+type RecipeRow = Prisma.RecipeGetPayload<{ include: typeof include }>;
 
 function divide(totals: NutrientValues, servings: number): NutrientValues {
   return Object.fromEntries(
@@ -134,6 +139,7 @@ function toRecipeView(row: RecipeRow): RecipeView {
     minutes: row.minutes,
     name: row.name,
     ...derived(items, row.servings),
+    photos: row.photos.map((photo) => ({ id: photo.id, url: attachmentUrl(photo.attachmentId) })),
     servings: row.servings,
     steps: row.steps,
     updatedAt: row.updatedAt.toISOString(),
@@ -180,6 +186,47 @@ export async function deleteRecipe(userId: string, id: string): Promise<boolean>
 export async function setRecipeCookedWeight(userId: string, id: string, cookedWeightGrams: number | null): Promise<RecipeView | null> {
   const { count } = await prisma.recipe.updateMany({ data: { cookedWeightGrams }, where: { id, userId } });
   return count > 0 ? getRecipe(userId, id) : null;
+}
+
+// Adds an uploaded photo after the recipe's others; adding the same one again changes nothing.
+export async function addRecipePhoto(userId: string, id: string, attachmentId: string): Promise<RecipeView | null> {
+  const recipe = await prisma.recipe.findFirst({ select: { id: true }, where: { id, userId } });
+  if (!recipe) {
+    return null;
+  }
+  const last = await prisma.recipePhoto.aggregate({ _max: { position: true }, where: { recipeId: id } });
+  await prisma.recipePhoto.upsert({
+    create: { attachmentId, position: (last._max.position ?? -1) + 1, recipeId: id },
+    update: {},
+    where: { recipeId_attachmentId: { attachmentId, recipeId: id } },
+  });
+  return getRecipe(userId, id);
+}
+
+export async function removeRecipePhoto(userId: string, id: string, photoId: string): Promise<boolean> {
+  const recipe = await prisma.recipe.findFirst({ select: { id: true }, where: { id, userId } });
+  if (!recipe) {
+    return false;
+  }
+  await prisma.recipePhoto.deleteMany({ where: { id: photoId, recipeId: id } });
+  return true;
+}
+
+export class RecipePhotoOrderError extends Error {}
+
+// Puts the recipe's photos in the order given, which must name each of them once.
+export async function orderRecipePhotos(userId: string, id: string, photoIds: readonly string[]): Promise<RecipeView | null> {
+  const recipe = await prisma.recipe.findFirst({ select: { photos: { select: { id: true } } }, where: { id, userId } });
+  if (!recipe) {
+    return null;
+  }
+  const known = new Set(recipe.photos.map((photo) => photo.id));
+  const given = new Set(photoIds);
+  if (given.size !== photoIds.length || given.size !== known.size || photoIds.some((photoId) => !known.has(photoId))) {
+    throw new RecipePhotoOrderError("List each of the recipe's photos once.");
+  }
+  await prisma.$transaction(photoIds.map((photoId, position) => prisma.recipePhoto.update({ data: { position }, where: { id: photoId } })));
+  return getRecipe(userId, id);
 }
 
 export class RecipeWeightError extends Error {}

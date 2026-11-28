@@ -180,6 +180,7 @@ model UserAttachment {
   createdAt     DateTime @default(now())
   catalogImages CatalogProductImage[]
   mealPhotos    MealPhoto[]
+  recipePhotos  RecipePhoto[]
   progressPhotos ProgressPhoto[]
   avatarOf      UserProfile?
 
@@ -724,10 +725,24 @@ model Recipe {
   minutes     Int?
   steps       String[]
   items       RecipeItem[]
+  photos      RecipePhoto[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
   @@index([userId])
+}
+
+model RecipePhoto {
+  id           String         @id @default(cuid())
+  recipeId     String
+  recipe       Recipe         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  attachmentId String
+  attachment   UserAttachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+  // Where it sits among the recipe's photos, from 0; people reorder them by dragging.
+  position     Int            @default(0)
+  createdAt    DateTime       @default(now())
+
+  @@unique([recipeId, attachmentId])
 }
 
 model RecipeItem {
