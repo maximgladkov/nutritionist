@@ -9,8 +9,8 @@ import { parseArgs } from "node:util";
 // exits. Safe to run again: it only touches its own accounts and fills what's missing, and the
 // meals follow today's date, so run it again right before submitting a build.
 //
-//   DATABASE_URL=postgres://… yarn review:seed --email review@btr.me          # shows the target
-//   DATABASE_URL=postgres://… yarn review:seed --email review@btr.me --yes    # writes
+//   DATABASE_URL=postgres://… yarn review:seed --email demo@btr.me          # shows the target
+//   DATABASE_URL=postgres://… yarn review:seed --email demo@btr.me --yes    # writes
 //
 // The review account needs no password here; it signs in through REVIEW_ACCOUNTS
 // (yarn review:hash). The coach and the other members are @example.com accounts nobody signs in to.

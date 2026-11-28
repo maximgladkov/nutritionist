@@ -6,7 +6,7 @@ import { hashReviewPassword } from "../lib/api/review-accounts.ts";
 // up a strong one. Keep the password out of the repo: it goes in App Store Connect, the hash
 // goes in the server's REVIEW_ACCOUNTS (comma-separated for several accounts).
 //
-//   yarn review:hash --email review@btr.me
+//   yarn review:hash --email demo@btr.me
 const { values } = parseArgs({
   options: { email: { type: "string" }, password: { type: "string" } },
   strict: true,
