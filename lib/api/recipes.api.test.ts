@@ -53,7 +53,7 @@ describe("recipes", () => {
     assert.equal(item.name, "Chicken rice");
     assert.equal(item.amount, 125);
     assert.equal(item.unit, "g");
-    assert.deepEqual(item.serving, { grams: 250, label: "portions (250 g)" });
+    assert.deepEqual(item.serving, { grams: 250, label: "servings (250 g)" });
     assert.equal(Math.round(body.meal.totals.energyKcal), 215);
     assert.equal(Math.round(body.meal.totals.proteins), 24);
   });
@@ -61,7 +61,7 @@ describe("recipes", () => {
   it("log a third of a portion", async () => {
     const recipe = await create();
     const { body } = await api("POST", `/recipes/${recipe.id}/log`, {
-      body: { label: "lunch", servingLabel: "portions (250 g)", servings: 1 / 3 },
+      body: { label: "lunch", servingLabel: "servings (250 g)", servings: 1 / 3 },
       token: session.accessToken,
     });
     assert.equal(body.meal.items[0].amount, 83.3);

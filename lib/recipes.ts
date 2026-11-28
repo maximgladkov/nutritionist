@@ -237,7 +237,7 @@ export async function logRecipe(input: {
         nutrimentsPer100g: per100g(recipe.totals, weight),
         serving:
           input.grams === undefined
-            ? { grams: portion, label: input.servingLabel?.trim() || `portions (${Math.round(portion)} g)` }
+            ? { grams: portion, label: input.servingLabel?.trim() || `servings (${Math.round(portion)} g)` }
             : null,
         unit: "g",
       },
