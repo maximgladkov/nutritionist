@@ -183,6 +183,7 @@ model UserAttachment {
   recipePhotos  RecipePhoto[]
   progressPhotos ProgressPhoto[]
   avatarOf      UserProfile?
+  voiceMessages GroupMessage[]
 
   @@index([sessionId, turnId])
   @@index([userId])
@@ -561,9 +562,16 @@ model GroupMessage {
   replies    GroupMessage[] @relation("GroupMessageReplies")
   // Set when the member marks the coach's comment as helpful.
   helpfulAt  DateTime?
+  // A voice comment: the recording (the sender's upload), how long it runs and its loudness bars.
+  // body holds what was said, so it reads like any other comment.
+  voiceAttachmentId String?
+  voiceAttachment   UserAttachment? @relation(fields: [voiceAttachmentId], references: [id], onDelete: SetNull)
+  voiceDurationMs   Int?
+  voiceLevels       Float[]
   createdAt  DateTime @default(now())
 
   @@index([groupId, toUserId, createdAt])
+  @@index([voiceAttachmentId])
   @@index([replyToId])
   @@index([toUserId, createdAt])
   @@index([fromUserId])

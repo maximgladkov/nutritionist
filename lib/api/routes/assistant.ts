@@ -13,6 +13,7 @@ import { apiDeps } from "../deps.ts";
 import { ApiError, notFound, planLimit } from "../errors.ts";
 import { json, readJson, readQuery } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
+import { requireOwnedAttachments } from "./uploads.ts";
 
 const voiceNoteSchema = z.object({
   durationMs: z.number().int().min(0).max(600_000),
@@ -20,6 +21,8 @@ const voiceNoteSchema = z.object({
   levels: z.array(z.number().min(0).max(1)).max(40),
   sessionId: z.string().min(1).max(200),
   text: z.string().min(1).max(8_000),
+  // The recording, kept with /log/transcribe?keep=1, so the note plays back.
+  uploadId: z.string().min(1).optional(),
 });
 
 const talkLinesSchema = z.object({
@@ -88,8 +91,12 @@ export const assistantRoutes: RouteDefinition[] = [
       if (session && session.userId !== user.id) {
         throw notFound("That conversation isn't yours.");
       }
-      const { id, ...note } = body;
-      await recordVoiceNote({ ...note, callId: id, userId: user.id });
+      const { id, uploadId, ...note } = body;
+      const recording = uploadId ? (await requireOwnedAttachments(user.id, [uploadId]))[0] : undefined;
+      if (recording && !recording.mediaType.startsWith("audio/")) {
+        throw new ApiError(400, "invalid_request", "That upload is not a recording.");
+      }
+      await recordVoiceNote({ ...note, attachmentId: recording?.id, callId: id, userId: user.id });
       return null;
     },
     method: "POST",

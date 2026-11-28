@@ -51,6 +51,7 @@ import { noContent, readJson, readQuery } from "../http.ts";
 import { pushToUser } from "../push.ts";
 import type { RouteDefinition } from "../router.ts";
 import { ymdSchema } from "../schemas.ts";
+import { attachmentUrl } from "../views.ts";
 import { weightsView } from "./body.ts";
 import { loadDayBuckets, loadDayView } from "./diary.ts";
 import { readAttachmentBytes, requireOwnedAttachments } from "./uploads.ts";
@@ -107,6 +108,9 @@ type MessageRow = {
   targetMealItemId: string | null;
   targetPart: string | null;
   toUserId: string;
+  voiceAttachmentId?: string | null;
+  voiceDurationMs?: number | null;
+  voiceLevels?: number[];
 };
 
 // The food a comment is about, as it is in the member's diary now; null once it was deleted.
@@ -167,7 +171,27 @@ function messageView(row: MessageRow, foods: ReadonlyMap<string, TargetFood> = n
         ? { date: row.targetDate, part: row.targetPart ?? "day", type: "day" as const }
         : null,
     toUserId: row.toUserId,
+    // A voice comment: the recording to play, its length and loudness bars; body is what was said.
+    voice: row.voiceAttachmentId
+      ? { durationMs: row.voiceDurationMs ?? 0, levels: row.voiceLevels ?? [], url: attachmentUrl(row.voiceAttachmentId) }
+      : null,
   };
+}
+
+// A recording the sender kept with /log/transcribe?keep=1, checked to be theirs and audio.
+const voiceSchema = z.object({
+  durationMs: z.number().int().min(0).max(600_000),
+  levels: z.array(z.number().min(0).max(1)).max(40),
+  uploadId: z.string().min(1),
+});
+
+async function voiceColumns(userId: string, voice: z.infer<typeof voiceSchema> | undefined) {
+  if (!voice) return {};
+  const [row] = await requireOwnedAttachments(userId, [voice.uploadId]);
+  if (!row?.mediaType.startsWith("audio/")) {
+    throw new ApiError(400, "invalid_request", "That upload is not a recording.");
+  }
+  return { voiceAttachmentId: row.id, voiceDurationMs: voice.durationMs, voiceLevels: voice.levels };
 }
 
 const messageInclude = { fromUser: { select: { name: true } } } as const;
@@ -466,6 +490,7 @@ export const groupRoutes: RouteDefinition[] = [
               z.object({ mealItemId: z.string().min(1), type: z.literal("mealItem") }),
             ])
             .optional(),
+          voice: voiceSchema.optional(),
         }),
       );
       const member = await requireMembership(groupId, user.id);
@@ -485,8 +510,10 @@ export const groupRoutes: RouteDefinition[] = [
         if (!text) {
           throw new ApiError(400, "invalid_request", "Write a message.");
         }
+        const voice = await voiceColumns(user.id, body.voice);
         const row = await prisma.groupMessage.create({
           data: {
+            ...voice,
             body: text.slice(0, 4000),
             fromUserId: user.id,
             groupId,
@@ -517,6 +544,7 @@ export const groupRoutes: RouteDefinition[] = [
           throw notFound("That food is not in this member's diary.");
         }
       }
+      const voice = await voiceColumns(user.id, body.voice);
       const draftFor =
         body.draftFor && !(await isDayReviewed({ date: body.draftFor, groupId, memberId })) ? body.draftFor : null;
       const sent = await sendGroupMessage({ body: body.body, draftFor, groupId, memberId, ownerId: user.id });
@@ -529,7 +557,7 @@ export const groupRoutes: RouteDefinition[] = [
             targetPart: body.target?.type === "day" && body.target.part && body.target.part !== "day" ? body.target.part : null,
           };
       const row = await prisma.groupMessage.update({
-        data: { ...target, replyToId: parent ? (parent.replyToId ?? parent.id) : null },
+        data: { ...target, ...voice, replyToId: parent ? (parent.replyToId ?? parent.id) : null },
         include: { ...messageInclude, group: { select: { name: true } } },
         where: { id: sent.id },
       });

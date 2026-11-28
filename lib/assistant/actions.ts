@@ -149,6 +149,7 @@ export async function undoLogged(input: { id: string; userId: string }): Promise
 }
 
 export async function recordVoiceNote(input: {
+  attachmentId?: string;
   callId: string;
   durationMs: number;
   levels: number[];
@@ -160,7 +161,12 @@ export async function recordVoiceNote(input: {
     create: {
       callId: `voice:${input.callId}`,
       kind: "voice",
-      payload: { durationMs: input.durationMs, levels: input.levels, text: input.text },
+      payload: {
+        ...(input.attachmentId ? { attachmentId: input.attachmentId } : {}),
+        durationMs: input.durationMs,
+        levels: input.levels,
+        text: input.text,
+      },
       sessionId: input.sessionId,
       userId: input.userId,
     },

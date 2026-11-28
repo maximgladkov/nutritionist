@@ -70,6 +70,22 @@ async function isSharedMealPhoto(attachmentId: string, ownerId: string): Promise
   return photo !== null;
 }
 
+// A voice comment in a group, played by the people in that conversation: the member it's with and
+// the group's owner (either may have recorded it). A member doesn't hear an owner's draft early.
+async function isGroupVoice(attachmentId: string, userId: string): Promise<boolean> {
+  const message = await prisma.groupMessage.findFirst({
+    select: { id: true },
+    where: {
+      OR: [
+        { group: { ownerId: userId } },
+        { draftFor: null, toUserId: userId },
+      ],
+      voiceAttachmentId: attachmentId,
+    },
+  });
+  return message !== null;
+}
+
 export const uploadRoutes: RouteDefinition[] = [
   {
     async handler({ request, user }) {
@@ -110,7 +126,8 @@ export const uploadRoutes: RouteDefinition[] = [
       const row = await prisma.userAttachment.findUnique({ where: { id: params.id } });
       const own = row?.userId === user.id;
       const shared = row && !own ? await isSharedMealPhoto(row.id, user.id) : false;
-      if (!row || !(own || shared || (await canSeeAvatar(row.id, user.id)))) {
+      const voice = row && !own && !shared ? await isGroupVoice(row.id, user.id) : false;
+      if (!row || !(own || shared || voice || (await canSeeAvatar(row.id, user.id)))) {
         throw notFound("Upload not found.");
       }
       const stored = await apiDeps().blobs.read(row.blobUrl);

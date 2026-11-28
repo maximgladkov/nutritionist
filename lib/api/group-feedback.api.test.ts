@@ -14,6 +14,16 @@ let joinCode: string;
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+// A WAV file: a 44-byte header, then (for the fake transcriber) the words in it.
+function wav(spoken: string): Uint8Array {
+  const words = new TextEncoder().encode(spoken);
+  const out = new Uint8Array(44 + words.length);
+  out.set(new TextEncoder().encode("RIFF"), 0);
+  out.set(new TextEncoder().encode("WAVE"), 8);
+  out.set(words, 44);
+  return out;
+}
+
 before(async () => {
   installFakes();
   await resetDatabase();
@@ -257,6 +267,53 @@ describe("feedback on the day", () => {
     assert.equal(foreign.status, 403);
     const blank = await api("POST", `/groups/${groupId}/messages`, { body: { body: "  ", replyToId: foodCommentId }, token: kira.accessToken });
     assert.equal(blank.status, 400);
+  });
+
+  it("carries voice comments both ways, playable only inside the conversation", async () => {
+    const keep = async (session: Session, words: string) =>
+      (await api("POST", "/log/transcribe?keep=1", { raw: wav(words), token: session.accessToken })).body.audio;
+    const play = (session: Session, url: string) => api("GET", url.replace(/^\/api\/v1/u, ""), { token: session.accessToken });
+
+    const coachAudio = await keep(coach, "Lovely breakfast");
+    const sent = await api("POST", `/groups/${groupId}/messages`, {
+      body: { body: "Lovely breakfast", memberId: kira.userId, voice: { durationMs: 2300, levels: [0.1, 0.9], uploadId: coachAudio.uploadId } },
+      token: coach.accessToken,
+    });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.deepEqual(sent.body.message.voice, { durationMs: 2300, levels: [0.1, 0.9], url: coachAudio.url });
+
+    const seen = (await api("GET", `/groups/${groupId}/messages`, { token: kira.accessToken })).body.messages.find(
+      (message: { id: string }) => message.id === sent.body.message.id,
+    );
+    assert.equal(seen.body, "Lovely breakfast");
+    assert.equal(seen.voice.url, coachAudio.url);
+    assert.equal((await play(kira, coachAudio.url)).status, 200, "the member plays the owner's comment");
+    assert.equal((await play(laura, coachAudio.url)).status, 404, "another member doesn't");
+
+    const kiraAudio = await keep(kira, "Thanks!");
+    const reply = await api("POST", `/groups/${groupId}/messages`, {
+      body: { body: "Thanks!", replyToId: sent.body.message.id, voice: { durationMs: 900, levels: [0.5], uploadId: kiraAudio.uploadId } },
+      token: kira.accessToken,
+    });
+    assert.equal(reply.status, 201, JSON.stringify(reply.body));
+    assert.equal(reply.body.message.voice.url, kiraAudio.url);
+    assert.equal((await play(coach, kiraAudio.url)).status, 200, "the owner plays the member's reply");
+
+    const borrowed = await api("POST", `/groups/${groupId}/messages`, {
+      body: { body: "Hi", memberId: kira.userId, voice: { durationMs: 1, levels: [], uploadId: kiraAudio.uploadId } },
+      token: coach.accessToken,
+    });
+    assert.equal(borrowed.status, 404, "only your own recording");
+
+    // A draft waits for the day's review, and so does its recording.
+    const draftAudio = await keep(coach, "More protein");
+    const draft = await api("POST", `/groups/${groupId}/messages`, {
+      body: { body: "More protein", draftFor: "2026-01-05", memberId: kira.userId, voice: { durationMs: 1200, levels: [], uploadId: draftAudio.uploadId } },
+      token: coach.accessToken,
+    });
+    assert.equal(draft.body.message.draft, true);
+    assert.equal((await play(kira, draftAudio.url)).status, 404);
+    assert.equal((await play(coach, draftAudio.url)).status, 200);
   });
 
   it("marks the owner's comment helpful and back", async () => {
