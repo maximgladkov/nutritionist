@@ -1,5 +1,6 @@
 import type { AssistantAction } from "../../generated/prisma/client.ts";
 import { parseTranscript, type AgentTurnMessage } from "../agent-turn-model.ts";
+import { attachmentUrl } from "../api/views.ts";
 import { prisma } from "../prisma.ts";
 import { loadTodayNutritionProgress } from "../nutrition-progress.ts";
 import { listMeals } from "../meals.ts";
@@ -36,7 +37,8 @@ export const CHECKED_LABELS: Record<string, string> = {
   search_products: "Food catalog",
 };
 
-export type AssistantVoice = { durationMs: number; levels: number[] };
+// url: the recording to play, when it was kept (notes from before recordings were kept have none).
+export type AssistantVoice = { durationMs: number; levels: number[]; url: string | null };
 
 export type AssistantOption = { description?: string; label: string; suggested?: boolean };
 
@@ -137,7 +139,7 @@ function openQuestion(items: readonly AgentTurnMessage[]): AssistantQuestion | n
   return asked && { multiple: asked.multiple, options: asked.options };
 }
 
-type VoicePayload = AssistantVoice & { text: string };
+type VoicePayload = { attachmentId?: string; durationMs: number; levels: number[]; text: string };
 
 async function greetingFor(userId: string, now: Date): Promise<AssistantGreeting | null> {
   const { timezone, today } = await readSummaryContext(userId, now);
@@ -269,7 +271,11 @@ export async function loadConversation(input: { before?: Date; now: Date; userId
     );
     if (index < 0) return null;
     const payload = unmatched.splice(index, 1)[0]!.payload as VoicePayload;
-    return { durationMs: payload.durationMs, levels: payload.levels };
+    return {
+      durationMs: payload.durationMs,
+      levels: payload.levels,
+      url: payload.attachmentId ? attachmentUrl(payload.attachmentId) : null,
+    };
   };
 
   const turns = page.flatMap((row) => exchangesIn(transcripts.get(row.id) ?? []).map((items, index, all): AssistantTurnView => {

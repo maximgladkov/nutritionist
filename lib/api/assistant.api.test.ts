@@ -91,7 +91,7 @@ describe("assistant conversation", () => {
     const [shown] = body.turns;
     assert.equal(shown.reply, "Done.");
     assert.deepEqual(shown.checked, ["Goals"]);
-    assert.deepEqual(shown.voice, { durationMs: 4000, levels: [0.2, 0.8] });
+    assert.deepEqual(shown.voice, { durationMs: 4000, levels: [0.2, 0.8], url: null });
     assert.deepEqual(shown.cards, [card]);
     assert.equal(card.kcal, 380);
   });
@@ -155,6 +155,30 @@ describe("assistant conversation", () => {
     assert.deepEqual(first.remaining, { energyKcal: 1220, proteins: 73 });
     await logged("call-2");
     assert.deepEqual(await read(), first);
+  });
+
+  it("plays a voice note back when its recording was kept", async () => {
+    const words = new TextEncoder().encode("Log dinner");
+    const recording = new Uint8Array(44 + words.length);
+    recording.set(new TextEncoder().encode("RIFF"), 0);
+    recording.set(new TextEncoder().encode("WAVE"), 8);
+    recording.set(words, 44);
+    const kept = (await api("POST", "/log/transcribe?keep=1", { raw: recording, token: session.accessToken })).body.audio;
+    const saved = await api("POST", "/assistant/voice-notes", {
+      body: { durationMs: 1500, id: "v9", levels: [0.4], sessionId: "s1", text: "Log dinner", uploadId: kept.uploadId },
+      token: session.accessToken,
+    });
+    assert.equal(saved.status, 204, JSON.stringify(saved.body));
+    await turn({ at: new Date(), id: "t9", items: [{ at: new Date().toISOString(), text: "Log dinner", type: "user" }] });
+    const { body } = await api("GET", "/assistant/conversation", { token: session.accessToken });
+    const shown = body.turns.find((row: { text: string }) => row.text === "Log dinner");
+    assert.deepEqual(shown.voice, { durationMs: 1500, levels: [0.4], url: kept.url });
+
+    const theirs = await api("POST", "/assistant/voice-notes", {
+      body: { durationMs: 1, id: "v10", levels: [], sessionId: "s1", text: "x", uploadId: kept.uploadId },
+      token: other.accessToken,
+    });
+    assert.equal(theirs.status, 404, "only your own recording");
   });
 
   it("won't attach a voice note to someone else's conversation", async () => {

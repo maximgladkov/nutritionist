@@ -24,15 +24,28 @@ beforeEach(async () => {
 after(closeDatabase);
 
 describe("voice dictation", () => {
+  it("keeps the recording when asked, for its owner to play back", async () => {
+    const kept = await api("POST", "/log/transcribe?keep=1", { raw: wav("Great job today"), token: session.accessToken });
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.equal(kept.body.text, "Great job today");
+    assert.equal(kept.body.audio.mediaType, "audio/wav");
+    assert.match(kept.body.audio.url, /^\/api\/v1\/uploads\/.+\/content$/u);
+    const played = await api("GET", `/uploads/${kept.body.audio.uploadId}/content`, { token: session.accessToken });
+    assert.equal(played.status, 200);
+
+    const stranger = await signIn("stranger@example.com");
+    assert.equal((await api("GET", `/uploads/${kept.body.audio.uploadId}/content`, { token: stranger.accessToken })).status, 404);
+  });
+
   it("turns a recording into text in the language spoken", async () => {
     const spanish = await api("POST", "/log/transcribe", { raw: wav("Dos huevos fritos"), token: session.accessToken });
     assert.equal(spanish.status, 200, JSON.stringify(spanish.body));
-    assert.deepEqual(spanish.body, { language: "spanish", text: "Dos huevos fritos" });
+    assert.deepEqual(spanish.body, { audio: null, language: "spanish", text: "Dos huevos fritos" });
 
     const form = new FormData();
     form.append("file", new Blob([wav("Two fried eggs")], { type: "audio/wav" }), "dictation.wav");
     const english = await api("POST", "/log/transcribe", { raw: form, token: session.accessToken });
-    assert.deepEqual(english.body, { language: "english", text: "Two fried eggs" });
+    assert.deepEqual(english.body, { audio: null, language: "english", text: "Two fried eggs" });
     assert.deepEqual(transcriptions, ["audio/wav", "audio/wav"]);
   });
 
