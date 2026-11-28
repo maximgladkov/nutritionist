@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 
 // Fills the App Store review account with a lived-in week: a US, English-language profile, goals,
-// two weeks of weights, a week of meals and Apple Health activity, saved meals, and a coach's group with a notice and a comment on yesterday. It goes through
-// the API's own route handlers in-process, so the data is what the app itself would write.
+// two weeks of weights, a week of meals and Apple Health activity, saved meals, and a coach's group
+// with a notice and a comment on yesterday. It goes through the API's own route handlers
+// in-process, so the data is what the app itself would write.
 //
 // Runs against whatever DATABASE_URL points at. Without --yes it only prints the target and
 // exits. Safe to run again: it only touches its own accounts and fills what's missing, and the
