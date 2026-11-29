@@ -67,15 +67,38 @@ export async function issueTokens(userId: string, deviceName?: string): Promise<
   };
 }
 
+// How long a just-rotated refresh token keeps working. An app that loses the rotation reply (killed,
+// reloaded, offline, or a keychain write that failed) or sends two refreshes at once presents the
+// old token again a moment later; that is not theft, so it gets a fresh pair instead of a sign-out.
+export const REFRESH_REUSE_GRACE_SECONDS = 60;
+
+type RefreshTokenRow = { deviceName: string | null; lastUsedAt: Date | null; revokedAt: Date | null; userId: string };
+
+// Only rotation sets lastUsedAt, and it sets it together with revokedAt. A token revoked by
+// logout or by a reuse alarm has no lastUsedAt (or a different one), so it never gets grace.
+function inReuseGrace(row: RefreshTokenRow, now: Date): boolean {
+  if (!row.revokedAt || !row.lastUsedAt || row.revokedAt.getTime() !== row.lastUsedAt.getTime()) {
+    return false;
+  }
+  const age = now.getTime() - row.revokedAt.getTime();
+  return age >= 0 && age <= REFRESH_REUSE_GRACE_SECONDS * 1000;
+}
+
 // Rotates a refresh token. Reusing an already-rotated token revokes every session of that
-// user, since only a leaked copy would still be presenting it.
+// user, since only a leaked copy would still be presenting it — unless it was rotated within the
+// last REFRESH_REUSE_GRACE_SECONDS. Only hashes are stored, so the successor itself can't be sent
+// again; the reuse gets a new pair for the same device, and the successor stays valid.
 export async function rotateRefreshToken(refreshToken: string): Promise<TokenPair> {
   const now = apiDeps().now();
-  const row = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(refreshToken) } });
+  const tokenHash = hashToken(refreshToken);
+  const row = await prisma.refreshToken.findUnique({ where: { tokenHash } });
   if (!row) {
     throw unauthorized("Sign in again.");
   }
   if (row.revokedAt) {
+    if (row.expiresAt > now && inReuseGrace(row, now)) {
+      return issueTokens(row.userId, row.deviceName ?? undefined);
+    }
     await prisma.refreshToken.updateMany({
       data: { revokedAt: now },
       where: { revokedAt: null, userId: row.userId },
@@ -90,6 +113,11 @@ export async function rotateRefreshToken(refreshToken: string): Promise<TokenPai
     where: { id: row.id, revokedAt: null },
   });
   if (claimed.count === 0) {
+    // Another request rotated it between the read and the claim: two refreshes at once.
+    const latest = await prisma.refreshToken.findUnique({ where: { tokenHash } });
+    if (latest && inReuseGrace(latest, now)) {
+      return issueTokens(latest.userId, latest.deviceName ?? undefined);
+    }
     throw unauthorized("Sign in again.");
   }
   return issueTokens(row.userId, row.deviceName ?? undefined);
