@@ -7,7 +7,7 @@ import { AppStoreLink, NoAppYet, PersonAvatar, QrCode, SharePageFrame } from "@/
 import type { QrPath } from "@/lib/qr-path";
 import type { SharedMealFood, SharedMealLabel, SharedMealPage } from "@/lib/shared-meal-page";
 import { cn } from "@/lib/utils";
-import { Camera, Clock, Cup } from "@gravity-ui/icons";
+import { Camera, Clock } from "@gravity-ui/icons";
 import { buttonVariants } from "@heroui/react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState, type ReactNode } from "react";
@@ -17,13 +17,6 @@ export type SharedMealLinks = {
   readonly app: string;
   // Where to get the app.
   readonly download: string;
-};
-
-const MEAL_ART: Partial<Record<SharedMealLabel, string>> = {
-  breakfast: "/meal-art/breakfast.png",
-  dinner: "/meal-art/dinner.png",
-  lunch: "/meal-art/lunch.png",
-  snack: "/meal-art/snacks.png",
 };
 
 const MACROS = [
@@ -157,7 +150,6 @@ function MealCard({ meal }: { readonly meal: SharedMealPage }) {
   const { date, time } = useMealTime(meal);
   const label = i18n._(MEAL_LABELS[meal.label]);
   const kcal = formatKcal(meal.totals.kcal);
-  const art = MEAL_ART[meal.label];
   const count = <Plural one="# food" other="# foods" value={meal.foods.length} />;
   return (
     <section
@@ -165,13 +157,7 @@ function MealCard({ meal }: { readonly meal: SharedMealPage }) {
       className="bg-ink relative flex flex-col gap-3 overflow-hidden rounded-3xl p-[18px] text-[#f4f1ec] shadow-[0_2px_4px_rgba(13,13,13,0.12),0_12px_24px_-8px_rgba(13,13,13,0.35)] lg:gap-4 lg:rounded-[28px] lg:px-7 lg:py-6"
     >
       <BrandStripes className="absolute top-0 right-0 h-full w-[60%] lg:w-[55%]" />
-      <div className="relative flex items-center gap-3 lg:gap-5">
-        <span
-          aria-hidden="true"
-          className="bg-gold-100 text-ink flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl lg:size-16 lg:rounded-[20px]"
-        >
-          {art ? <img alt="" className="size-11 object-contain lg:size-14" src={art} /> : <Cup className="size-6 lg:size-7" />}
-        </span>
+      <div className="relative flex items-center">
         <span className="flex min-w-0 flex-col">
           <b className="font-display text-xl/6 tracking-[-0.02em] lg:text-2xl/7">{label}</b>
           <span className="text-[13px] text-[#f4f1ec]/65 lg:text-sm">
