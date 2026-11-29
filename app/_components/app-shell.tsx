@@ -15,10 +15,12 @@ export function AppShell({
   children,
   email,
   embed = false,
+  signedIn = false,
 }: {
   readonly children: ReactNode;
   readonly email?: string;
   readonly embed?: boolean;
+  readonly signedIn?: boolean;
 }) {
   const { t } = useLingui();
   const { locale } = useAppLocale();
@@ -32,8 +34,9 @@ export function AppShell({
     return children;
   }
 
-  // Public pages behind shared links (group invites, shared meals) stand on their own.
-  if (pathname.startsWith("/g/") || pathname.startsWith("/m/")) {
+  // Public pages behind shared links (group invites, shared meals) stand on their own, and so does
+  // the home page that signed-out visitors get at "/".
+  if (pathname.startsWith("/g/") || pathname.startsWith("/m/") || (pathname === "/" && !signedIn && !embed)) {
     return children;
   }
 

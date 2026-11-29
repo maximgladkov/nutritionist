@@ -19,25 +19,25 @@ msgid "{0, plural, one {# member} other {# members}}"
 msgstr ""
 
 #. placeholder {0}: grams(value)
-#: app/m/[token]/meal-og-image.tsx:131
+#: app/m/[token]/meal-og-image.tsx:146
 msgid "{0} g"
 msgstr ""
 
 #. placeholder {0}: Math.round(meal.totals.carbs)
 #: app/_components/shared-meal.tsx:167
-#: app/m/[token]/meal-og-image.tsx:244
+#: app/m/[token]/meal-og-image.tsx:281
 msgid "{0} g carbs"
 msgstr ""
 
 #. placeholder {0}: Math.round(meal.totals.fat)
 #: app/_components/shared-meal.tsx:170
-#: app/m/[token]/meal-og-image.tsx:245
+#: app/m/[token]/meal-og-image.tsx:282
 msgid "{0} g fat"
 msgstr ""
 
 #. placeholder {0}: Math.round(meal.totals.protein)
 #: app/_components/shared-meal.tsx:164
-#: app/m/[token]/meal-og-image.tsx:243
+#: app/m/[token]/meal-og-image.tsx:280
 msgid "{0} g protein"
 msgstr ""
 
@@ -94,7 +94,7 @@ msgstr ""
 msgid "{total} photos, swipe to see all"
 msgstr ""
 
-#: app/m/[token]/meal-og-image.tsx:330
+#: app/m/[token]/meal-og-image.tsx:370
 msgid "+ {more} more"
 msgstr ""
 
@@ -131,6 +131,18 @@ msgstr ""
 msgid "1 photo"
 msgstr ""
 
+#: app/_components/home-page.tsx:296
+msgid "130 g protein"
+msgstr ""
+
+#: app/_components/home-page.tsx:301
+msgid "7-day streak"
+msgstr ""
+
+#: app/_components/home-page.tsx:26
+msgid "A personal coach"
+msgstr ""
+
 #: app/_components/settings-forms.tsx:205
 msgid "Account"
 msgstr ""
@@ -161,6 +173,10 @@ msgstr ""
 msgid "Add to favorites"
 msgstr ""
 
+#: app/_components/home-page.tsx:290
+msgid "Added in two taps"
+msgstr ""
+
 #: app/_components/products-app.tsx:427
 msgid "Added to {mealName}."
 msgstr ""
@@ -186,6 +202,10 @@ msgstr ""
 msgid "Ask about a meal or attach a photo…"
 msgstr ""
 
+#: app/_components/home-page.tsx:25
+msgid "Ask anything about food and training, by text, voice note or a live talk."
+msgstr ""
+
 #: app/g/[token]/invite-og-image.tsx:137
 msgid "Ask the group owner for a new one"
 msgstr ""
@@ -198,6 +218,10 @@ msgstr ""
 #: app/layout.tsx:48
 #: app/login/page.tsx:38
 msgid "Become a better version of yourself."
+msgstr ""
+
+#: app/_components/home-page.tsx:46
+msgid "Better together"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:21
@@ -214,12 +238,20 @@ msgstr ""
 msgid "Btr.me · Nutrition diary, coaching and groups"
 msgstr ""
 
+#: app/page.tsx:26
+msgid "Btr.me: eat better, one meal at a time"
+msgstr ""
+
 #: app/_components/day-ring-strip.tsx:494
 msgid "Calendar"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:8
 msgid "Calories"
+msgstr ""
+
+#: app/_components/home-page.tsx:35
+msgid "Calories and protein worked out from your goal and pace, and adjusted as you go."
 msgstr ""
 
 #: app/_components/products-app.tsx:403
@@ -356,6 +388,10 @@ msgstr ""
 
 #: app/_components/groups-app.tsx:993
 msgid "Coach"
+msgstr ""
+
+#: app/_components/home-page.tsx:157
+msgid "Coach your clients where they already log"
 msgstr ""
 
 #. placeholder {0}: code.split("").join(" ")
@@ -615,6 +651,10 @@ msgstr ""
 msgid "Each photo must be 10 MB or smaller."
 msgstr ""
 
+#: app/_components/home-page.tsx:89
+msgid "Eat better, one meal at a time."
+msgstr ""
+
 #: app/_components/groups-app.tsx:326
 msgid "Edit"
 msgstr ""
@@ -648,6 +688,10 @@ msgstr ""
 msgid "Every member sees notices in the app and gets a notification. Pinned notices stay on top."
 msgstr ""
 
+#: app/_components/home-page.tsx:130
+msgid "Everything you need, nothing you don’t"
+msgstr ""
+
 #: app/_components/i18n-labels.ts:10
 #: app/_components/shared-meal.tsx:302
 msgid "Fat"
@@ -655,6 +699,10 @@ msgstr ""
 
 #: app/_components/products-app.tsx:165
 msgid "Favorites"
+msgstr ""
+
+#: app/_components/home-page.tsx:58
+msgid "Features"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:11
@@ -665,6 +713,23 @@ msgstr ""
 msgid "Food"
 msgstr ""
 
+#: app/_components/home-page.tsx:83
+msgid "Food diary, coach and progress in one app"
+msgstr ""
+
+#: app/_components/home-page.tsx:41
+msgid "Foods from where you live"
+msgstr ""
+
+#: app/_components/home-page.tsx:61
+#: app/_components/home-page.tsx:154
+msgid "For coaches"
+msgstr ""
+
+#: app/_components/home-page.tsx:114
+msgid "Free to start · Plus $7.99 a month · Works with Apple Health"
+msgstr ""
+
 #: app/_components/settings-forms.tsx:693
 msgid "Generate"
 msgstr ""
@@ -673,12 +738,22 @@ msgstr ""
 msgid "Generate a code"
 msgstr ""
 
+#: app/_components/home-page.tsx:99
+msgid "Get Btr.me, it’s free"
+msgstr ""
+
+#: app/_components/home-page.tsx:224
 #: app/_components/share-chrome.tsx:82
 msgid "Get it on"
 msgstr ""
 
+#: app/_components/home-page.tsx:70
 #: app/_components/share-chrome.tsx:35
 msgid "Get the app"
+msgstr ""
+
+#: app/_components/home-page.tsx:174
+msgid "Get the app to start a group"
 msgstr ""
 
 #: app/actions/groups.ts:601
@@ -687,6 +762,10 @@ msgstr ""
 
 #: app/_components/day-goal-progress.tsx:86
 msgid "Goal"
+msgstr ""
+
+#: app/_components/home-page.tsx:36
+msgid "Goals you can keep"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:16
@@ -708,6 +787,10 @@ msgstr ""
 #: app/_components/mini-app-tab-bar.tsx:156
 #: app/groups/page.tsx:14
 msgid "Groups"
+msgstr ""
+
+#: app/_components/home-page.tsx:164
+msgid "Groups for your clients, with notices and invite links"
 msgstr ""
 
 #: app/_components/groups-app.tsx:893
@@ -748,6 +831,10 @@ msgstr ""
 msgid "Join {name} in Btr.me"
 msgstr ""
 
+#: app/_components/home-page.tsx:45
+msgid "Join a group with friends or a coach, cheer each other on and share meals."
+msgstr ""
+
 #: app/_components/group-invite.tsx:372
 msgid "Join on the web instead"
 msgstr ""
@@ -762,7 +849,7 @@ msgstr ""
 
 #: app/_components/shared-meal.tsx:159
 #: app/_components/shared-meal.tsx:310
-#: app/m/[token]/meal-og-image.tsx:151
+#: app/m/[token]/meal-og-image.tsx:177
 msgid "kcal"
 msgstr ""
 
@@ -804,12 +891,20 @@ msgstr ""
 msgid "Loading day"
 msgstr ""
 
+#: app/_components/home-page.tsx:40
+msgid "Local brands and supermarket products, in your units and your language."
+msgstr ""
+
 #: app/_components/products-app.tsx:194
 msgid "Log a meal in chat and it will appear here for one-tap adding."
 msgstr ""
 
 #: app/_components/day-ring-strip.tsx:372
 msgid "Log a meal today to start your streak"
+msgstr ""
+
+#: app/_components/home-page.tsx:21
+msgid "Log in seconds"
 msgstr ""
 
 #: app/_components/shared-meal.tsx:339
@@ -819,6 +914,14 @@ msgstr ""
 #: app/_components/i18n-labels.ts:23
 #: app/_components/i18n-labels.ts:31
 msgid "Lunch"
+msgstr ""
+
+#: app/_components/home-page.tsx:287
+msgid "Lunch · 466 kcal"
+msgstr ""
+
+#: app/_components/home-page.tsx:56
+msgid "Main"
 msgstr ""
 
 #: app/_components/groups-app.tsx:994
@@ -881,7 +984,7 @@ msgstr ""
 msgid "Navigation"
 msgstr ""
 
-#: app/_components/app-shell.tsx:75
+#: app/_components/app-shell.tsx:78
 msgid "New chat"
 msgstr ""
 
@@ -1069,6 +1172,10 @@ msgstr ""
 msgid "Post notice"
 msgstr ""
 
+#: app/_components/home-page.tsx:167
+msgid "Pro plans for 10, 30 or 100 clients, from $29.99 a month"
+msgstr ""
+
 #: app/_components/products-app.tsx:151
 msgid "Product lists"
 msgstr ""
@@ -1078,6 +1185,10 @@ msgstr ""
 #: app/_components/mini-app-tab-bar.tsx:155
 #: app/products/page.tsx:14
 msgid "Products"
+msgstr ""
+
+#: app/_components/home-page.tsx:31
+msgid "Progress that motivates"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:12
@@ -1091,6 +1202,14 @@ msgstr ""
 
 #: app/_components/shared-meal.tsx:354
 msgid "QR code that opens this meal on your phone"
+msgstr ""
+
+#: app/_components/home-page.tsx:103
+msgid "QR code to get the app"
+msgstr ""
+
+#: app/_components/home-page.tsx:187
+msgid "Ready when you are"
 msgstr ""
 
 #: app/_components/agent-message.tsx:212
@@ -1141,6 +1260,10 @@ msgstr ""
 msgid "Responded: {0}"
 msgstr ""
 
+#: app/_components/home-page.tsx:161
+msgid "Review each client’s day, react and comment on meals"
+msgstr ""
+
 #: app/_components/groups-app.tsx:949
 #: app/_components/meal-item-sheet.tsx:206
 msgid "Save"
@@ -1162,6 +1285,10 @@ msgstr ""
 msgid "Scan with your iPhone camera. No Btr.me yet? Get it from the App Store, then scan again."
 msgstr ""
 
+#: app/_components/home-page.tsx:105
+msgid "Scan with<0/>your phone"
+msgstr ""
+
 #: app/_components/agent-chat.tsx:307
 #: app/_components/agent-chat.tsx:308
 msgid "Scroll to bottom"
@@ -1179,6 +1306,10 @@ msgstr ""
 msgid "Search…"
 msgstr ""
 
+#: app/_components/home-page.tsx:30
+msgid "See how far you have come, week by week, in calories, macros and weight."
+msgstr ""
+
 #: app/_components/agent-chat.tsx:249
 #: app/_components/groups-app.tsx:629
 msgid "Send"
@@ -1194,6 +1325,10 @@ msgstr ""
 
 #: app/_components/nutrition-summary.tsx:339
 msgid "Set daily goals in chat to track them here."
+msgstr ""
+
+#: app/_components/home-page.tsx:190
+msgid "Set up in under two minutes. Btr.me works out your calories and protein from your goal."
 msgstr ""
 
 #: app/_components/desktop-workspace.tsx:141
@@ -1231,13 +1366,17 @@ msgstr ""
 msgid "Shared by"
 msgstr ""
 
-#: app/m/[token]/meal-og-image.tsx:159
+#: app/m/[token]/meal-og-image.tsx:185
 #: app/m/[token]/page.tsx:45
 msgid "Shared meal"
 msgstr ""
 
 #: app/_components/shared-meal.tsx:246
 msgid "Show photo {number} of {total}"
+msgstr ""
+
+#: app/_components/home-page.tsx:64
+msgid "Sign in"
 msgstr ""
 
 #: app/actions/groups.ts:539
@@ -1294,6 +1433,11 @@ msgstr ""
 msgid "Snap a photo, scan a barcode or just say what you ate."
 msgstr ""
 
+#: app/_components/home-page.tsx:92
+#: app/page.tsx:27
+msgid "Snap a photo, scan a barcode or just say what you ate. Btr.me counts the calories and protein, and a personal coach helps you stay on track."
+msgstr ""
+
 #: app/_components/shared-meal.tsx:100
 msgid "Someone shared a breakfast with you"
 msgstr ""
@@ -1318,7 +1462,7 @@ msgstr ""
 msgid "Star foods you eat often so they show up here."
 msgstr ""
 
-#: app/_components/app-shell.tsx:66
+#: app/_components/app-shell.tsx:69
 msgid "Start a new chat"
 msgstr ""
 
@@ -1330,6 +1474,10 @@ msgstr ""
 #: app/_components/mini-app-tab-bar.tsx:154
 #: app/summary/page.tsx:15
 msgid "Summary"
+msgstr ""
+
+#: app/_components/home-page.tsx:20
+msgid "Take a photo, scan a barcode, type or say what you ate. Btr.me finds the food and the portion."
 msgstr ""
 
 #: app/actions/groups.ts:554
@@ -1417,7 +1565,7 @@ msgstr ""
 msgid "This shared meal isn’t available"
 msgstr ""
 
-#: app/m/[token]/meal-og-image.tsx:161
+#: app/m/[token]/meal-og-image.tsx:187
 msgid "This shared meal isn’t available any more"
 msgstr ""
 
@@ -1486,6 +1634,10 @@ msgstr ""
 msgid "Used tool: "
 msgstr ""
 
+#: app/_components/home-page.tsx:260
+msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
+msgstr ""
+
 #: app/_components/groups-app.tsx:372
 msgid "Web invite copied."
 msgstr ""
@@ -1496,6 +1648,10 @@ msgstr ""
 
 #: app/_components/group-invite.tsx:33
 msgid "weight"
+msgstr ""
+
+#: app/_components/home-page.tsx:127
+msgid "What it does"
 msgstr ""
 
 #: app/_components/shared-meal.tsx:282

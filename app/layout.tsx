@@ -74,7 +74,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
       <body className="bg-background text-foreground antialiased">
         <LinguiClientProvider initialLocale={locale}>
           <ToastHost />
-          <AppShell email={session?.user?.email ?? undefined} embed={embed}>
+          <AppShell email={session?.user?.email ?? undefined} embed={embed} signedIn={Boolean(session?.user?.id)}>
             {children}
           </AppShell>
         </LinguiClientProvider>
