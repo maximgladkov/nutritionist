@@ -103,6 +103,8 @@ function ouraRedirectUri(url: URL): string {
 // How long a sign-in link stays good, and how soon the app may ask for another sync.
 const OURA_STATE_TTL_MS = 30 * 60_000;
 const OURA_SYNC_EVERY_MS = 10 * 60_000;
+// How long the sign-in waits for the first sync before sending the user back.
+const FIRST_SYNC_WAIT_MS = 8_000;
 
 // Shows the import as running straight away; the workflow takes a moment to start.
 async function queueImport(userId: string): Promise<void> {
@@ -322,10 +324,13 @@ export const integrationRoutes: RouteDefinition[] = [
         await prisma.ouraConnection.update({ data: clearState, where: { userId: row.userId } }).catch(() => undefined);
         return back ? redirectTo(withQuery(back, { oura: "error" })) : donePage("Oura sign-in failed.", "Oura");
       }
-      // The first month comes in while the user heads back to the app.
+      // The first month, before heading back, so the app shows it straight away. A slow one
+      // carries on after the redirect.
+      const first = syncOura(row.userId);
       apiDeps().background(async () => {
-        await syncOura(row.userId);
+        await first;
       });
+      await Promise.race([first, new Promise((resolve) => setTimeout(resolve, FIRST_SYNC_WAIT_MS))]);
       return back ? redirectTo(withQuery(back, { oura: "connected" })) : donePage("Oura is connected. You can go back to the app.", "Oura");
     },
     method: "GET",

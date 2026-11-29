@@ -56,7 +56,9 @@ async function accessToken(row: Connection, force = false): Promise<string | nul
     }
     return tokens.accessToken;
   } catch (error) {
-    if (error instanceof OuraError && (error.status === 400 || error.status === 401)) {
+    // invalid_grant: the refresh token was spent or revoked. Anything else (a wrong client
+    // secret, Oura being down) fails this sync without giving up on the link.
+    if (error instanceof OuraError && error.code === "invalid_grant") {
       // The token may have been refreshed by another sync in the meantime.
       const latest = await prisma.ouraConnection.findUnique({ where: { userId: row.userId } });
       if (latest?.accessToken && latest.refreshToken !== row.refreshToken && latest.status === "connected") {

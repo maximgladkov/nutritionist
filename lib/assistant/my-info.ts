@@ -88,11 +88,12 @@ const readers: Record<InfoSection, (userId: string, now: Date) => Promise<unknow
       prisma.ouraConnection.findUnique({ select: { status: true }, where: { userId } }),
       prisma.dailyActivity.findFirst({ select: { date: true }, where: { userId } }),
     ]);
-    // Activity comes from Apple Health or the Oura ring; with Oura connected, it can't tell which.
+    // Activity comes from Apple Health or the Oura ring; with Oura connected there's no telling
+    // whether Apple Health shares too, so that is left unknown (null).
     const ouraConnected = oura?.status === "connected" || oura?.status === "expired";
     return {
       activityShared: activity !== null,
-      appleHealthShared: activity !== null && !ouraConnected,
+      appleHealthShared: ouraConnected ? null : activity !== null,
       fatSecret: fatSecret !== null,
       oura: ouraConnected,
       signInAndChats: [...new Set(identities.map((row) => row.provider))].sort(),

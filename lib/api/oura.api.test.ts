@@ -24,6 +24,8 @@ const oura = {
   liveRefresh: new Set<string>(),
   listCalls: 0,
   forbidden: false,
+  // Oura turns down our client (a wrong or rotated secret).
+  rejectClient: false,
   refreshCalls: 0,
   revoked: [] as string[],
 };
@@ -54,6 +56,7 @@ const fakeOura: OuraClient = {
   },
   async refresh(refreshToken) {
     oura.refreshCalls += 1;
+    if (oura.rejectClient) throw new OuraError("Oura 401: Invalid Client ID", 401, "invalid_client");
     if (!oura.liveRefresh.delete(refreshToken)) throw new OuraError("Oura 400: Token Already Used Or Revoked", 400, "invalid_grant");
     return issue();
   },
@@ -86,6 +89,7 @@ beforeEach(async () => {
   oura.liveRefresh.clear();
   oura.listCalls = 0;
   oura.forbidden = false;
+  oura.rejectClient = false;
   oura.refreshCalls = 0;
   oura.revoked = [];
   setApiDeps({ now: () => NOW, oura: fakeOura });
@@ -184,6 +188,16 @@ describe("Oura", () => {
     assert.equal(synced.body.oura.status, "expired");
     const refused = await api("POST", "/integrations/oura/sync", { body: { force: true }, token: session.accessToken });
     assert.equal(refused.status, 409);
+  });
+
+  it("keeps the link when Oura turns down our client rather than the user's token", async () => {
+    await connect();
+    oura.liveAccess.clear();
+    oura.rejectClient = true;
+    const synced = await api("POST", "/integrations/oura/sync", { body: { force: true }, token: session.accessToken });
+    assert.equal(synced.body.result, "failed");
+    assert.equal(synced.body.oura.status, "connected");
+    assert.equal(synced.body.oura.syncError, "failed");
   });
 
   it("stays connected when Oura refuses the data (membership)", async () => {
