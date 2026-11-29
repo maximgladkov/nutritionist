@@ -13,9 +13,3 @@ export function firstName(name: string | null | undefined): string | null {
   const first = (name ?? "").trim().split(/\s+/u)[0];
   return first ? first : null;
 }
-
-// "LEAN7K2Q" shows as LEAN · 7K2Q.
-export function splitInviteCode(code: string): readonly [string, string] {
-  const half = Math.ceil(code.length / 2);
-  return [code.slice(0, half), code.slice(half)];
-}

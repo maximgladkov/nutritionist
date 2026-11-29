@@ -22,7 +22,7 @@ msgstr "{0, plural, one {# участник} few {# участника} many {# 
 msgid "{days, plural, one {You've logged meals for # day in a row} other {You've logged meals for # days in a row}}"
 msgstr "{days, plural, one {Вы записываете приёмы пищи уже # день подряд} few {Вы записываете приёмы пищи уже # дня подряд} many {Вы записываете приёмы пищи уже # дней подряд} other {Вы записываете приёмы пищи уже # дней подряд}}"
 
-#: app/_components/settings-forms.tsx:487
+#: app/_components/settings-forms.tsx:490
 msgid "{label} goal"
 msgstr "цель: {label}"
 
@@ -39,7 +39,7 @@ msgstr "{owner} приглашает вас в «{0}»"
 msgid "{owner} sees your {shared}"
 msgstr "{owner} видит: {shared}"
 
-#: app/_components/settings-forms.tsx:615
+#: app/_components/settings-forms.tsx:618
 msgid "{title} time"
 msgstr "время: {title}"
 
@@ -51,7 +51,7 @@ msgstr "<0>{name}</0> приглашает вас в группу"
 msgid "<0>Set daily goals</0> to track them as you eat."
 msgstr "<0>Задайте дневные цели</0>, чтобы отслеживать их по мере еды."
 
-#: app/_components/settings-forms.tsx:202
+#: app/_components/settings-forms.tsx:205
 msgid "Account"
 msgstr "Аккаунт"
 
@@ -98,7 +98,7 @@ msgstr "Уже связано."
 msgid "Answer"
 msgstr "Ответ"
 
-#: app/_components/settings-forms.tsx:252
+#: app/_components/settings-forms.tsx:255
 msgid "App language, product lookups, meal times, and reminders."
 msgstr "Язык приложения, поиск продуктов, время приёмов пищи и напоминания."
 
@@ -106,7 +106,7 @@ msgstr "Язык приложения, поиск продуктов, время
 msgid "Ask about a meal or attach a photo…"
 msgstr "Спросите про приём пищи или прикрепите фото…"
 
-#: app/g/[token]/invite-og-image.tsx:168
+#: app/g/[token]/invite-og-image.tsx:165
 msgid "Ask the group owner for a new one"
 msgstr "Попросите у владельца группы новое приглашение"
 
@@ -130,7 +130,7 @@ msgstr "Завтрак"
 msgid "BTR.me"
 msgstr "BTR.me"
 
-#: app/g/[token]/invite-og-image.tsx:175
+#: app/g/[token]/invite-og-image.tsx:172
 msgid "Btr.me · Nutrition diary, coaching and groups"
 msgstr "Btr.me · Дневник питания, коучинг и группы"
 
@@ -159,7 +159,7 @@ msgstr "Чат"
 msgid "Check the address and try again."
 msgstr "Проверьте адрес и попробуйте ещё раз."
 
-#: app/_components/settings-forms.tsx:574
+#: app/_components/settings-forms.tsx:577
 msgid "Check-ins"
 msgstr "Напоминания"
 
@@ -278,7 +278,7 @@ msgid "Coach"
 msgstr "Тренер"
 
 #. placeholder {0}: code.split("").join(" ")
-#: app/_components/group-invite.tsx:292
+#: app/_components/group-invite.tsx:291
 msgid "Code {0}"
 msgstr "Код {0}"
 
@@ -290,21 +290,19 @@ msgstr "Код скопирован."
 msgid "Code to join in the Btr.me app"
 msgstr "Код для входа в приложении Btr.me"
 
-#: app/_components/settings-forms.tsx:664
+#: app/_components/settings-forms.tsx:667
 msgid "Connect Telegram or WhatsApp with a one-time code."
 msgstr "Свяжите Telegram или WhatsApp одноразовым кодом."
 
-#: app/_components/group-invite.tsx:301
-#: app/_components/group-invite.tsx:308
+#: app/_components/group-invite.tsx:312
 msgid "Copied"
 msgstr "Скопировано"
 
-#: app/_components/group-invite.tsx:308
 #: app/_components/groups-app.tsx:410
 msgid "Copy"
 msgstr "Копировать"
 
-#: app/_components/group-invite.tsx:301
+#: app/_components/group-invite.tsx:299
 msgid "Copy code"
 msgstr "Скопировать код"
 
@@ -439,8 +437,8 @@ msgstr "Не удалось обновить этот продукт."
 msgid "Could not update that group."
 msgstr "Не удалось обновить группу."
 
-#: app/_components/settings-forms.tsx:316
-#: app/_components/settings-forms.tsx:337
+#: app/_components/settings-forms.tsx:319
+#: app/_components/settings-forms.tsx:340
 msgid "Country"
 msgstr "Страна"
 
@@ -472,7 +470,7 @@ msgstr "Дневные калории должны быть целым числ�
 msgid "Daily carbs must be a whole number from {0} to {1} grams."
 msgstr "Дневные углеводы должны быть целым числом от {0} до {1} г."
 
-#: app/_components/settings-forms.tsx:569
+#: app/_components/settings-forms.tsx:572
 msgid "Daily check-ins use your time zone."
 msgstr "Ежедневные напоминания используют ваш часовой пояс."
 
@@ -488,7 +486,7 @@ msgstr "Дневной жир должен быть целым числом от
 msgid "Daily fiber must be a whole number from {0} to {1} grams."
 msgstr "Дневная клетчатка должна быть целым числом от {0} до {1} г."
 
-#: app/_components/settings-forms.tsx:449
+#: app/_components/settings-forms.tsx:452
 msgid "Daily Goals"
 msgstr "Дневные цели"
 
@@ -553,15 +551,15 @@ msgstr "Email"
 msgid "Email me a sign-in link"
 msgstr "Прислать ссылку для входа"
 
-#: app/_components/settings-forms.tsx:495
+#: app/_components/settings-forms.tsx:498
 msgid "Enable {label} goal"
 msgstr "Включить цель: {label}"
 
-#: app/_components/settings-forms.tsx:623
+#: app/_components/settings-forms.tsx:626
 msgid "Enable {title} reminder"
 msgstr "Включить напоминание: {title}"
 
-#: app/_components/settings-forms.tsx:700
+#: app/_components/settings-forms.tsx:703
 msgid "Enter a code from chat"
 msgstr "Введите код из чата"
 
@@ -585,15 +583,15 @@ msgstr "Клетчатка"
 msgid "Food"
 msgstr "Еда"
 
-#: app/_components/settings-forms.tsx:690
+#: app/_components/settings-forms.tsx:693
 msgid "Generate"
 msgstr "Создать"
 
-#: app/_components/settings-forms.tsx:673
+#: app/_components/settings-forms.tsx:676
 msgid "Generate a code"
 msgstr "Создать код"
 
-#: app/_components/group-invite.tsx:355
+#: app/_components/group-invite.tsx:359
 msgid "Get it on"
 msgstr "Загрузите в"
 
@@ -638,8 +636,8 @@ msgstr "Изображение"
 msgid "Invitation"
 msgstr "Приглашение"
 
-#: app/_components/group-invite.tsx:286
-#: app/_components/group-invite.tsx:288
+#: app/_components/group-invite.tsx:285
+#: app/_components/group-invite.tsx:287
 msgid "Invite code"
 msgstr "Код приглашения"
 
@@ -656,19 +654,19 @@ msgstr "приглашает вас в группу"
 msgid "Join {0} on Btr.me"
 msgstr "Вступите в «{0}» в Btr.me"
 
-#: app/_components/group-invite.tsx:407
+#: app/_components/group-invite.tsx:411
 msgid "Join {name}"
 msgstr "Вступить в «{name}»"
 
-#: app/_components/group-invite.tsx:422
+#: app/_components/group-invite.tsx:426
 msgid "Join {name} in Btr.me"
 msgstr "Вступить в «{name}» в Btr.me"
 
-#: app/_components/group-invite.tsx:438
+#: app/_components/group-invite.tsx:442
 msgid "Join on the web instead"
 msgstr "Вступить через сайт"
 
-#: app/_components/group-invite.tsx:336
+#: app/_components/group-invite.tsx:340
 msgid "Join on your phone"
 msgstr "Вступите с телефона"
 
@@ -680,13 +678,13 @@ msgstr "Перейти к дате"
 msgid "kilocalories per day"
 msgstr "килокалории в день"
 
-#: app/_components/group-invite.tsx:562
-#: app/_components/settings-forms.tsx:261
-#: app/_components/settings-forms.tsx:286
+#: app/_components/group-invite.tsx:566
+#: app/_components/settings-forms.tsx:264
+#: app/_components/settings-forms.tsx:289
 msgid "Language"
 msgstr "Язык"
 
-#: app/_components/settings-forms.tsx:253
+#: app/_components/settings-forms.tsx:256
 msgid "Language & location"
 msgstr "Язык и местоположение"
 
@@ -698,15 +696,15 @@ msgstr "Язык сохранён."
 msgid "Leave group"
 msgstr "Покинуть группу"
 
-#: app/_components/settings-forms.tsx:724
+#: app/_components/settings-forms.tsx:727
 msgid "Link"
 msgstr "Связать"
 
-#: app/_components/settings-forms.tsx:707
+#: app/_components/settings-forms.tsx:710
 msgid "Link code"
 msgstr "Код связи"
 
-#: app/_components/settings-forms.tsx:665
+#: app/_components/settings-forms.tsx:668
 msgid "Linked Accounts"
 msgstr "Связанные аккаунты"
 
@@ -797,7 +795,7 @@ msgstr "Новый чат"
 msgid "New group"
 msgstr "Новая группа"
 
-#: app/_components/group-invite.tsx:450
+#: app/_components/group-invite.tsx:454
 msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 msgstr "Ещё нет приложения? <0>Установите Btr.me из App Store</0>, затем вернитесь и нажмите кнопку снова."
 
@@ -821,11 +819,11 @@ msgstr "Пока никто не вступил. Отправьте пригла
 msgid "No products yet"
 msgstr "Пока нет продуктов"
 
-#: app/_components/settings-forms.tsx:248
+#: app/_components/settings-forms.tsx:251
 msgid "Not set"
 msgstr "Не задано"
 
-#: app/_components/settings-forms.tsx:247
+#: app/_components/settings-forms.tsx:250
 msgid "Not set (worldwide)"
 msgstr "Не задано (весь мир)"
 
@@ -841,7 +839,7 @@ msgstr "Объявление не найдено."
 msgid "Notices"
 msgstr "Объявления"
 
-#: app/g/[token]/invite-og-image.tsx:174
+#: app/g/[token]/invite-og-image.tsx:171
 msgid "Nutrition diary, coaching and groups"
 msgstr "Дневник питания, коучинг и группы"
 
@@ -857,7 +855,7 @@ msgstr "Ваш дневник видит только {owner}. Участник�
 msgid "Only the owner sees your diary. Members don’t see each other"
 msgstr "Ваш дневник видит только владелец. Участники не видят друг друга"
 
-#: app/_components/group-invite.tsx:535
+#: app/_components/group-invite.tsx:539
 msgid "Open Btr.me"
 msgstr "Открыть Btr.me"
 
@@ -866,19 +864,19 @@ msgstr "Открыть Btr.me"
 msgid "Open Btr.me to see what’s new in {0}."
 msgstr "Откройте Btr.me, чтобы посмотреть новое в «{0}»."
 
-#: app/_components/group-invite.tsx:402
+#: app/_components/group-invite.tsx:406
 msgid "Open groups"
 msgstr "Открыть группы"
 
-#: app/_components/group-invite.tsx:427
+#: app/_components/group-invite.tsx:431
 msgid "Open groups on the web"
 msgstr "Открыть группы на сайте"
 
-#: app/_components/group-invite.tsx:422
+#: app/_components/group-invite.tsx:426
 msgid "Open in Btr.me"
 msgstr "Открыть в Btr.me"
 
-#: app/g/[token]/invite-og-image.tsx:168
+#: app/g/[token]/invite-og-image.tsx:165
 msgid "Open in Btr.me to join"
 msgstr "Откройте в Btr.me, чтобы вступить"
 
@@ -904,11 +902,11 @@ msgstr "Откройте это из Telegram-бота."
 msgid "or"
 msgstr "или"
 
-#: app/_components/group-invite.tsx:312
+#: app/_components/group-invite.tsx:316
 msgid "Or open Btr.me, go to Groups › Join with code and type it in."
 msgstr "Или откройте Btr.me, перейдите в Группы › Вступить по коду и введите его."
 
-#: app/g/[token]/invite-og-image.tsx:173
+#: app/g/[token]/invite-og-image.tsx:170
 msgid "Or type the code in Groups › Join with code"
 msgstr "Или введите код в Группы › Вступить по коду"
 
@@ -928,11 +926,11 @@ msgstr "Владелец может удалить группу, а не вый�
 msgid "Owners cannot be removed."
 msgstr "Владельца нельзя удалить."
 
-#: app/_components/group-invite.tsx:524
+#: app/_components/group-invite.tsx:528
 msgid "Personal invites work once. Ask {owner} to send you a new one."
 msgstr "Личное приглашение действует один раз. Новое может прислать {owner}."
 
-#: app/_components/group-invite.tsx:526
+#: app/_components/group-invite.tsx:530
 msgid "Personal invites work once. Ask the group owner to send you a new one."
 msgstr "Личное приглашение действует один раз. Попросите владельца группы прислать новое."
 
@@ -979,7 +977,7 @@ msgstr "Продукты"
 msgid "Protein"
 msgstr "Белок"
 
-#: app/_components/group-invite.tsx:326
+#: app/_components/group-invite.tsx:330
 msgid "QR code that opens this invite on your phone"
 msgstr "QR-код, который откроет приглашение на телефоне"
 
@@ -1044,7 +1042,7 @@ msgstr "Сначала сохраните часовой пояс, чтобы м
 msgid "Saved."
 msgstr "Сохранено."
 
-#: app/_components/group-invite.tsx:339
+#: app/_components/group-invite.tsx:343
 msgid "Scan with your iPhone camera. No Btr.me yet? Get it from the App Store, then scan again."
 msgstr "Наведите камеру iPhone. Ещё нет Btr.me? Установите из App Store и отсканируйте снова."
 
@@ -1060,8 +1058,8 @@ msgid "Search"
 msgstr "Поиск"
 
 #: app/_components/catalog-search-chrome.tsx:31
-#: app/_components/settings-forms.tsx:340
-#: app/_components/settings-forms.tsx:396
+#: app/_components/settings-forms.tsx:343
+#: app/_components/settings-forms.tsx:399
 msgid "Search…"
 msgstr "Поиск…"
 
@@ -1070,11 +1068,11 @@ msgstr "Поиск…"
 msgid "Send"
 msgstr "Отправить"
 
-#: app/_components/settings-forms.tsx:676
+#: app/_components/settings-forms.tsx:679
 msgid "Send /link CODE in a private chat with the bot."
 msgstr "Отправьте /link CODE в личный чат с ботом."
 
-#: app/_components/settings-forms.tsx:571
+#: app/_components/settings-forms.tsx:574
 msgid "Set a time zone first to turn reminders on."
 msgstr "Сначала задайте часовой пояс, чтобы включить напоминания."
 
@@ -1103,7 +1101,7 @@ msgstr "Войдите, чтобы продолжить."
 msgid "Sign in to edit your meals."
 msgstr "Войдите, чтобы редактировать приёмы пищи."
 
-#: app/_components/group-invite.tsx:438
+#: app/_components/group-invite.tsx:442
 msgid "Sign in to join on the web"
 msgstr "Войти и вступить через сайт"
 
@@ -1121,16 +1119,16 @@ msgstr "Войти через Telegram"
 
 #: app/_components/desktop-workspace.tsx:77
 #: app/_components/desktop-workspace.tsx:81
-#: app/_components/settings-forms.tsx:210
-#: app/_components/settings-forms.tsx:216
+#: app/_components/settings-forms.tsx:213
+#: app/_components/settings-forms.tsx:219
 msgid "Sign out"
 msgstr "Выйти"
 
-#: app/_components/settings-forms.tsx:200
+#: app/_components/settings-forms.tsx:203
 msgid "Sign out of this browser."
 msgstr "Выйти из этого браузера."
 
-#: app/_components/settings-forms.tsx:200
+#: app/_components/settings-forms.tsx:203
 msgid "Signed in as {email}"
 msgstr "Вы вошли как {email}"
 
@@ -1202,7 +1200,7 @@ msgstr "Этого человека нет в группе."
 msgid "The group owner can comment on your days"
 msgstr "Владелец группы может комментировать ваши дни"
 
-#: app/_components/group-invite.tsx:529
+#: app/_components/group-invite.tsx:533
 msgid "The group owner may have reset it. Ask them for a new link, or type their code in Btr.me under Groups › Join with code."
 msgstr "Возможно, владелец группы её сбросил. Попросите новую ссылку или введите код в Btr.me в разделе Группы › Вступить по коду."
 
@@ -1223,12 +1221,12 @@ msgstr "Модель временно недоступна. Попробуйте
 msgid "Thinking"
 msgstr "Думаю"
 
-#: app/_components/group-invite.tsx:514
+#: app/_components/group-invite.tsx:518
 #: app/g/[token]/invite-og-image.tsx:123
 msgid "This invite has already been used"
 msgstr "Это приглашение уже использовано"
 
-#: app/_components/group-invite.tsx:518
+#: app/_components/group-invite.tsx:522
 #: app/g/[token]/invite-og-image.tsx:142
 msgid "This invite link doesn’t work any more"
 msgstr "Эта ссылка-приглашение больше не работает"
@@ -1237,7 +1235,7 @@ msgstr "Эта ссылка-приглашение больше не работ�
 msgid "This invite link doesn’t work any more. Ask the group owner for a new one."
 msgstr "Эта ссылка-приглашение больше не работает. Попросите у владельца группы новую."
 
-#: app/_components/group-invite.tsx:516
+#: app/_components/group-invite.tsx:520
 #: app/g/[token]/invite-og-image.tsx:125
 msgid "This invite was cancelled"
 msgstr "Это приглашение отменено"
@@ -1246,8 +1244,8 @@ msgstr "Это приглашение отменено"
 msgid "Those accounts both have email sign-in and cannot be merged."
 msgstr "У обоих аккаунтов вход по email, их нельзя объединить."
 
-#: app/_components/settings-forms.tsx:367
-#: app/_components/settings-forms.tsx:393
+#: app/_components/settings-forms.tsx:370
+#: app/_components/settings-forms.tsx:396
 msgid "Time zone"
 msgstr "Часовой пояс"
 
@@ -1279,7 +1277,7 @@ msgstr "Попробуйте другое название."
 msgid "Try the Telegram button again, or use a magic link."
 msgstr "Попробуйте кнопку Telegram ещё раз или войдите по ссылке из письма."
 
-#: app/_components/settings-forms.tsx:448
+#: app/_components/settings-forms.tsx:451
 msgid "Turn on a nutrient to track it in the summary."
 msgstr "Включите нутриент, чтобы отслеживать его в сводке."
 

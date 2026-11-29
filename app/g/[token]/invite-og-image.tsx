@@ -4,7 +4,7 @@ import { t } from "@lingui/core/macro";
 import { ImageResponse } from "next/og";
 import { stripesSvg } from "@/lib/brand-stripes";
 import { loadGroupInvite } from "@/lib/group-invite-load";
-import { firstName, personInitials, splitInviteCode } from "@/lib/group-invite-view";
+import { firstName, personInitials } from "@/lib/group-invite-view";
 import { getI18nInstance } from "@/lib/i18n/app-router-i18n";
 import { initLingui } from "@/lib/i18n/init-lingui";
 
@@ -152,15 +152,12 @@ export async function renderInviteImage(token: string): Promise<ImageResponse> {
                 display: "flex",
                 fontFamily: "Inter",
                 fontSize: 44,
-                gap: 12,
                 height: 84,
                 letterSpacing: "4.4px",
                 padding: "0 30px",
               }}
             >
-              <span>{splitInviteCode(code)[0]}</span>
-              <span style={{ color: GOLD, letterSpacing: 0 }}>·</span>
-              <span>{splitInviteCode(code)[1]}</span>
+              {code}
             </div>
           ) : null}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
