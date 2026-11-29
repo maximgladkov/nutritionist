@@ -131,11 +131,11 @@ msgstr "<0>Задайте дневные цели</0>, чтобы отслежи
 msgid "1 photo"
 msgstr "1 фото"
 
-#: app/_components/home-page.tsx:296
+#: app/_components/home-page.tsx:307
 msgid "130 g protein"
 msgstr "130 г белка"
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:312
 msgid "7-day streak"
 msgstr "7 дней подряд"
 
@@ -173,7 +173,7 @@ msgstr "Добавить в"
 msgid "Add to favorites"
 msgstr "Добавить в избранное"
 
-#: app/_components/home-page.tsx:290
+#: app/_components/home-page.tsx:301
 msgid "Added in two taps"
 msgstr "Добавлен в два касания"
 
@@ -742,7 +742,7 @@ msgstr "Создать код"
 msgid "Get Btr.me, it’s free"
 msgstr "Скачать Btr.me бесплатно"
 
-#: app/_components/home-page.tsx:224
+#: app/_components/home-page.tsx:235
 #: app/_components/share-chrome.tsx:82
 msgid "Get it on"
 msgstr "Загрузите в"
@@ -875,6 +875,10 @@ msgstr "Язык сохранён."
 msgid "Leave group"
 msgstr "Покинуть группу"
 
+#: app/_components/home-page.tsx:199
+msgid "Legal"
+msgstr "Правовая информация"
+
 #: app/_components/settings-forms.tsx:727
 msgid "Link"
 msgstr "Связать"
@@ -916,7 +920,7 @@ msgstr "Записывайте еду за секунды"
 msgid "Lunch"
 msgstr "Обед"
 
-#: app/_components/home-page.tsx:287
+#: app/_components/home-page.tsx:298
 msgid "Lunch · 466 kcal"
 msgstr "Обед · 466 ккал"
 
@@ -984,7 +988,7 @@ msgstr "Название"
 msgid "Navigation"
 msgstr "Навигация"
 
-#: app/_components/app-shell.tsx:78
+#: app/_components/app-shell.tsx:85
 msgid "New chat"
 msgstr "Новый чат"
 
@@ -1171,6 +1175,10 @@ msgstr "Закреплено"
 #: app/_components/groups-app.tsx:707
 msgid "Post notice"
 msgstr "Опубликовать"
+
+#: app/_components/home-page.tsx:201
+msgid "Privacy"
+msgstr "Конфиденциальность"
 
 #: app/_components/home-page.tsx:167
 msgid "Pro plans for 10, 30 or 100 clients, from $29.99 a month"
@@ -1462,7 +1470,7 @@ msgstr "С вами поделились перекусом"
 msgid "Star foods you eat often so they show up here."
 msgstr "Отмечайте звёздочкой продукты, которые едите часто, чтобы они появились здесь."
 
-#: app/_components/app-shell.tsx:69
+#: app/_components/app-shell.tsx:76
 msgid "Start a new chat"
 msgstr "Начать новый чат"
 
@@ -1475,6 +1483,10 @@ msgstr "Стоп"
 #: app/summary/page.tsx:15
 msgid "Summary"
 msgstr "Сводка"
+
+#: app/_components/home-page.tsx:207
+msgid "Support"
+msgstr "Поддержка"
 
 #: app/_components/home-page.tsx:20
 msgid "Take a photo, scan a barcode, type or say what you ate. Btr.me finds the food and the portion."
@@ -1499,6 +1511,10 @@ msgstr "Вход через Telegram истёк. Закройте сводку �
 #: app/_components/groups-app.tsx:359
 msgid "Telegram opens the Mini App. The web link works in a browser."
 msgstr "Telegram открывает мини-приложение. Веб-ссылка работает в браузере."
+
+#: app/_components/home-page.tsx:204
+msgid "Terms"
+msgstr "Условия"
 
 #: app/actions/settings.ts:283
 msgid "That code expired."
@@ -1634,7 +1650,7 @@ msgstr "Открепить объявление"
 msgid "Used tool: "
 msgstr "Инструмент: "
 
-#: app/_components/home-page.tsx:260
+#: app/_components/home-page.tsx:271
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr "Видео: Btr.me в деле — обед добавлен в два касания, затем прогресс за неделю"
 

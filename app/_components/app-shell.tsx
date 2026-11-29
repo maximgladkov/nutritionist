@@ -11,6 +11,8 @@ import { useAppLocale } from "@/app/_components/lingui-client-provider";
 import { MiniAppShell } from "@/app/_components/mini-app-shell";
 import { WebAppTabBar, type WebAppTab } from "@/app/_components/mini-app-tab-bar";
 
+const PUBLIC_PAGES = new Set(["/privacy", "/support", "/terms"]);
+
 export function AppShell({
   children,
   email,
@@ -34,9 +36,14 @@ export function AppShell({
     return children;
   }
 
-  // Public pages behind shared links (group invites, shared meals) stand on their own, and so does
-  // the home page that signed-out visitors get at "/".
-  if (pathname.startsWith("/g/") || pathname.startsWith("/m/") || (pathname === "/" && !signedIn && !embed)) {
+  // Public pages stand on their own: shared links (group invites, shared meals), the legal and
+  // support pages, and the home page that signed-out visitors get at "/".
+  if (
+    pathname.startsWith("/g/") ||
+    pathname.startsWith("/m/") ||
+    PUBLIC_PAGES.has(pathname) ||
+    (pathname === "/" && !signedIn && !embed)
+  ) {
     return children;
   }
 
