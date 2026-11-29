@@ -46,7 +46,12 @@ export function SharedMealApp({
     return <MissingMeal links={links} />;
   }
   return (
-    <SharePageFrame download={links.download} mainClassName="pb-44 lg:pb-16 lg:pt-10">
+    <SharePageFrame
+      // Room below the footer for the "Open in Btr.me" bar pinned to the bottom on phones.
+      className="pb-40 lg:pb-0"
+      download={links.download}
+      mainClassName="lg:pt-10"
+    >
       {/* Desktop: the meal and its foods on the left; who shared it, photos and the QR code on the
           right. On a phone the two columns melt into one list, in the design's order. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:items-start lg:gap-14">

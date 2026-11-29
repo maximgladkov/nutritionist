@@ -131,11 +131,11 @@ msgstr "<0>Set daily goals</0> to track them as you eat."
 msgid "1 photo"
 msgstr "1 photo"
 
-#: app/_components/home-page.tsx:307
+#: app/_components/home-page.tsx:297
 msgid "130 g protein"
 msgstr "130 g protein"
 
-#: app/_components/home-page.tsx:312
+#: app/_components/home-page.tsx:302
 msgid "7-day streak"
 msgstr "7-day streak"
 
@@ -173,7 +173,7 @@ msgstr "Add to"
 msgid "Add to favorites"
 msgstr "Add to favorites"
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:291
 msgid "Added in two taps"
 msgstr "Added in two taps"
 
@@ -742,8 +742,8 @@ msgstr "Generate a code"
 msgid "Get Btr.me, it’s free"
 msgstr "Get Btr.me, it’s free"
 
-#: app/_components/home-page.tsx:235
-#: app/_components/share-chrome.tsx:82
+#: app/_components/home-page.tsx:225
+#: app/_components/share-chrome.tsx:101
 msgid "Get it on"
 msgstr "Get it on"
 
@@ -859,7 +859,7 @@ msgstr "kilocalories per day"
 
 #: app/_components/settings-forms.tsx:264
 #: app/_components/settings-forms.tsx:289
-#: app/_components/share-chrome.tsx:136
+#: app/_components/share-chrome.tsx:155
 msgid "Language"
 msgstr "Language"
 
@@ -875,7 +875,7 @@ msgstr "Language saved."
 msgid "Leave group"
 msgstr "Leave group"
 
-#: app/_components/home-page.tsx:199
+#: app/_components/share-chrome.tsx:60
 msgid "Legal"
 msgstr "Legal"
 
@@ -920,7 +920,7 @@ msgstr "Log meals like this in seconds"
 msgid "Lunch"
 msgstr "Lunch"
 
-#: app/_components/home-page.tsx:298
+#: app/_components/home-page.tsx:288
 msgid "Lunch · 466 kcal"
 msgstr "Lunch · 466 kcal"
 
@@ -998,7 +998,7 @@ msgstr "New chat"
 msgid "New group"
 msgstr "New group"
 
-#: app/_components/share-chrome.tsx:95
+#: app/_components/share-chrome.tsx:114
 msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 msgstr "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 
@@ -1176,7 +1176,7 @@ msgstr "Pinned"
 msgid "Post notice"
 msgstr "Post notice"
 
-#: app/_components/home-page.tsx:201
+#: app/_components/share-chrome.tsx:62
 msgid "Privacy"
 msgstr "Privacy"
 
@@ -1484,7 +1484,7 @@ msgstr "Stop"
 msgid "Summary"
 msgstr "Summary"
 
-#: app/_components/home-page.tsx:207
+#: app/_components/share-chrome.tsx:68
 msgid "Support"
 msgstr "Support"
 
@@ -1512,7 +1512,7 @@ msgstr "Telegram login expired. Close and open the summary again."
 msgid "Telegram opens the Mini App. The web link works in a browser."
 msgstr "Telegram opens the Mini App. The web link works in a browser."
 
-#: app/_components/home-page.tsx:204
+#: app/_components/share-chrome.tsx:65
 msgid "Terms"
 msgstr "Terms"
 
@@ -1650,7 +1650,7 @@ msgstr "Unpin notice"
 msgid "Used tool: "
 msgstr "Used tool: "
 
-#: app/_components/home-page.tsx:271
+#: app/_components/home-page.tsx:261
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 
