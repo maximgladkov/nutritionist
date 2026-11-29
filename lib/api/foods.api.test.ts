@@ -381,3 +381,56 @@ describe("analyze", () => {
     assert.equal(result.status, 404);
   });
 });
+
+describe("basic foods", () => {
+  it("puts the plain food a search names in `basic`, named in the user's language", async () => {
+    const result = await api("GET", `/foods/search?q=${encodeURIComponent("мандарины")}`, {
+      headers: { "accept-language": "ru" },
+      token: kira.accessToken,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const [tangerine] = result.body.basic;
+    assert.equal(tangerine.id, "basic:tangerine-raw");
+    assert.equal(tangerine.name, "Мандарин");
+    assert.equal(tangerine.source, "basic");
+    assert.equal(tangerine.kcalPer100, 53);
+    assert.deepEqual(tangerine.sameAs, ["usda:169105"]);
+    assert.deepEqual(
+      tangerine.servings.map((serving: { amount: number; label: string }) => [serving.amount, serving.label]),
+      [[100, "100 г"], [88, "1 средний (88 г)"]],
+    );
+    assert.ok(Array.isArray(result.body.foods), "the ordinary results are still there");
+  });
+
+  it("shows nothing for a search that names no plain food", async () => {
+    const result = await api("GET", "/foods/search?q=hacendado", { token: kira.accessToken });
+    assert.deepEqual(result.body.basic, []);
+  });
+
+  it("takes one Japanese character as a search", async () => {
+    const result = await api("GET", `/foods/search?q=${encodeURIComponent("卵")}`, {
+      headers: { "accept-language": "ja" },
+      token: kira.accessToken,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.basic[0].id, "basic:egg-whole");
+    assert.equal(result.body.basic[0].name, "卵");
+  });
+
+  it("opens and logs a basic food", async () => {
+    const detail = await api("GET", "/foods/basic:egg-boiled", { headers: { "accept-language": "de" }, token: kira.accessToken });
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.equal(detail.body.name, "Ei, gekocht");
+    assert.equal(detail.body.per100.energyKcal, 155);
+    assert.equal((await api("GET", "/foods/basic:nope", { token: kira.accessToken })).status, 404);
+
+    const logged = await api("POST", "/meals/items", {
+      body: { items: [{ amount: 50, foodId: "basic:egg-boiled", name: "Ei, gekocht", unit: "g" }], label: "breakfast" },
+      token: kira.accessToken,
+    });
+    assert.equal(logged.status, 201, JSON.stringify(logged.body));
+    const item = logged.body.meal.items.at(-1);
+    assert.equal(item.name, "Ei, gekocht");
+    assert.equal(Math.round(item.metrics.energyKcal), 78);
+  });
+});

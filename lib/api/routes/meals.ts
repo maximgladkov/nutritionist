@@ -10,7 +10,7 @@ import { noContent, readJson } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
 import { mealItemInputSchema, mealLabelSchema, servingSchema, ymdSchema, type MealItemInputBody } from "../schemas.ts";
 import { mealWithPhotos } from "../views.ts";
-import { userCountry } from "../foods.ts";
+import { findBasicFood, isBasicFoodId, userCountry } from "../foods.ts";
 import { requireOwnedAttachments } from "./uploads.ts";
 
 const CATALOG_PREFIX = "catalog:";
@@ -30,6 +30,14 @@ export async function toMealItemInputs(items: readonly MealItemInputBody[]): Pro
       };
       if (!item.foodId) {
         return base;
+      }
+      if (isBasicFoodId(item.foodId)) {
+        // A basic food is logged by the name the app showed, with the catalogue's values.
+        const basic = findBasicFood(item.foodId);
+        if (!basic) {
+          throw notFound(`Food ${item.foodId} is not in the catalog.`);
+        }
+        return { ...base, name: base.name ?? basic.name, nutrimentsPer100g: base.nutrimentsPer100g ?? basic.nutrimentsPer100g };
       }
       if (isGenericFoodId(item.foodId)) {
         // A generic reference food is logged by name with its reference values.

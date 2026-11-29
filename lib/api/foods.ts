@@ -10,6 +10,11 @@ import { InvalidBarcodeError, isValidBarcode, type Product, type ProductNutrimen
 import { prisma } from "../prisma.ts";
 import { findGenericFood, genericByEmbedding, isGenericFoodId, searchGenericFoodsByName, searchProductsByEmbedding } from "../off-product-store.ts";
 import { toVectorLiteral } from "../product-embeddings.ts";
+import { displayName, findBasicVariant, matchBasicFoods } from "../basic-foods.ts";
+import { basicFoodImageUrl } from "../basic-foods/images.ts";
+import { amountLabel, portionLabel } from "../basic-foods/portions.ts";
+import { BASIC_FOOD_LANGS, type BasicFamily, type BasicFoodLang, type BasicVariant } from "../basic-foods/types.ts";
+import { USDA_VALUES } from "../basic-foods/usda-values.ts";
 import { apiDeps } from "./deps.ts";
 import { notFound } from "./errors.ts";
 
@@ -25,8 +30,11 @@ export type FoodSummary = {
   name: string;
   nutrimentsPer100g: ProductNutriments;
   servings: ServingView[];
-  source: ProductSource;
+  source: ProductSource | "basic";
   unit: "g" | "ml";
+  // Basic foods only: the ids of the same food elsewhere in the results ("usda:169105"), so the
+  // app can leave them out of the list under the card.
+  sameAs?: string[];
 };
 
 export type FoodDetail = FoodSummary & {
@@ -168,6 +176,64 @@ export async function searchFoodsHybrid(query: string, country?: string, limit =
   return mergeFoodResults(spelling, generic, similar).slice(0, limit);
 }
 
+const BASIC_PREFIX = "basic:";
+
+export function isBasicFoodId(id: string): boolean {
+  return id.startsWith(BASIC_PREFIX);
+}
+
+function basicLang(locale: string | undefined): BasicFoodLang {
+  return (BASIC_FOOD_LANGS as readonly string[]).includes(locale ?? "") ? (locale as BasicFoodLang) : "en";
+}
+
+export function basicNutriments(variant: BasicVariant): ProductNutriments {
+  const values = variant.usda !== undefined ? USDA_VALUES[variant.usda] : variant.per100;
+  return values ? { ...values } : {};
+}
+
+// A basic food's form as a search result, named in the user's language, with its household
+// portion after 100 g so the app proposes "1 medium (88 g)".
+export function toBasicFoodSummary(family: BasicFamily, variant: BasicVariant, lang: BasicFoodLang): FoodSummary {
+  const basis = family.basis ?? "g";
+  const nutriments = basicNutriments(variant);
+  const servings: ServingView[] = [{ amount: 100, label: amountLabel(100, basis, lang), unit: basis }];
+  if (variant.portion && variant.portion.grams !== 100) {
+    servings.push({
+      amount: variant.portion.grams,
+      label: portionLabel(variant.portion.unit, variant.portion.grams, basis, lang),
+      unit: basis,
+    });
+  }
+  return {
+    barcode: null,
+    brand: null,
+    hasNutrition: catalogNutrimentsHaveValues(nutriments),
+    id: `${BASIC_PREFIX}${variant.id}`,
+    imageUrl: basicFoodImageUrl(family.id),
+    kcalPer100: scaleNutriments(nutriments, 100, basis).energyKcal,
+    name: displayName(variant.names, lang),
+    nutrimentsPer100g: nutriments,
+    sameAs: variant.usda !== undefined ? [`usda:${variant.usda}`] : [],
+    servings,
+    source: "basic",
+    unit: basis,
+  };
+}
+
+// The plain foods a search means, for the card above the results: one food's forms, or the
+// first form of a few foods when the query names several. Empty when it names none.
+export function searchBasicFoods(query: string, locale?: string): FoodSummary[] {
+  const lang = basicLang(locale);
+  return matchBasicFoods(query, { lang }).flatMap((match) =>
+    match.variants.map((variant) => toBasicFoodSummary(match.family, variant, lang)),
+  );
+}
+
+export function findBasicFood(id: string, locale?: string): FoodSummary | null {
+  const found = findBasicVariant(id.slice(BASIC_PREFIX.length));
+  return found ? toBasicFoodSummary(found.family, found.variant, basicLang(locale)) : null;
+}
+
 export async function findFoodByBarcode(barcode: string, country?: string): Promise<FoodDetail | null> {
   if (!isValidBarcode(barcode.trim())) {
     return null;
@@ -183,7 +249,21 @@ export async function findFoodByBarcode(barcode: string, country?: string): Prom
   }
 }
 
-export async function getFood(id: string, country?: string): Promise<FoodDetail> {
+export async function getFood(id: string, country?: string, locale?: string): Promise<FoodDetail> {
+  if (isBasicFoodId(id)) {
+    const basic = findBasicFood(id, locale);
+    if (!basic) {
+      throw notFound("That food is not in the catalog.");
+    }
+    const portion = basic.servings.find((serving) => serving.amount !== 100);
+    return {
+      ...basic,
+      images: [],
+      per100: scaleNutriments(basic.nutrimentsPer100g, 100, basic.unit),
+      quantity: null,
+      servingSize: portion ? `${portion.amount} ${basic.unit}` : null,
+    };
+  }
   if (isGenericFoodId(id)) {
     const generic = await findGenericFood(id);
     if (!generic) {
