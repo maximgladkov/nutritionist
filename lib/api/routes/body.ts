@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ouraActivityFor } from "../../oura-sync.ts";
 import { prisma } from "../../prisma.ts";
 import { readSummaryContext } from "../../summary.ts";
 import { invalid, notFound } from "../errors.ts";
@@ -135,17 +136,22 @@ export const bodyRoutes: RouteDefinition[] = [
   },
   {
     // Daily totals from Apple Health. A field left out keeps what's stored; null clears it (the
-    // user stopped sharing it).
+    // user stopped sharing it). Days with Oura numbers keep those instead.
     async handler({ request, user }) {
       const body = await readJson(request, activitySchema);
       const today = await todayFor(user.id);
       const days = body.days.filter((day) => day.date <= today);
+      // Days the Oura ring has numbers for keep the ring's (lib/oura-sync.ts).
+      const oura = await ouraActivityFor(user.id, days.map((day) => day.date));
       await prisma.$transaction(
         days.map((day) => {
-          const values = {
-            ...(day.activeKcal !== undefined ? { activeKcal: day.activeKcal === null ? null : Math.round(day.activeKcal) } : {}),
-            ...(day.steps !== undefined ? { steps: day.steps } : {}),
-          };
+          const ring = oura.get(day.date);
+          const values = ring
+            ? { activeKcal: ring.activeKcal, steps: ring.steps }
+            : {
+                ...(day.activeKcal !== undefined ? { activeKcal: day.activeKcal === null ? null : Math.round(day.activeKcal) } : {}),
+                ...(day.steps !== undefined ? { steps: day.steps } : {}),
+              };
           return prisma.dailyActivity.upsert({
             create: { date: day.date, userId: user.id, ...values },
             update: values,

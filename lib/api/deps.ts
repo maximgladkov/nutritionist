@@ -4,6 +4,7 @@ import { appleVerifier, type AppleVerifier } from "../apple-storekit.ts";
 import type { HomeWriter } from "../assistant/home-words.ts";
 import { mintTalkSecret, talkKey } from "../assistant/talk.ts";
 import { fatSecretClient, type FatSecretClient } from "../fatsecret.ts";
+import { ouraClient, type OuraClient } from "../oura.ts";
 import { telegramProfileClient, type TelegramProfileClient } from "../telegram-profile.ts";
 import { verifyAppleIdentityToken, type AppleIdentity } from "./apple.ts";
 
@@ -74,6 +75,7 @@ export type ApiDeps = {
   embedTexts: (texts: readonly string[]) => Promise<number[][]>;
   fatSecret: FatSecretClient;
   now: () => Date;
+  oura: OuraClient;
   pickMatches: MatchPicker;
   recognizeFoods: FoodRecognizer;
   sendEmailCode: (message: EmailCodeMessage) => Promise<void>;
@@ -212,6 +214,7 @@ const defaults: ApiDeps = {
   embedTexts: embedWithGateway,
   fatSecret: fatSecretClient,
   now: () => new Date(),
+  oura: ouraClient,
   pickMatches: pickWithModel,
   recognizeFoods: recognizeWithModel,
   sendEmailCode: sendEmailCodeWithResend,
