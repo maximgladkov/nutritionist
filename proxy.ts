@@ -42,8 +42,15 @@ export async function proxy(request: NextRequest) {
     return withLocaleCookie(request, NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
+  // "/" is the home page for signed-out visitors (app/page.tsx), so it needs no sign-in.
+  if (pathname === "/") {
+    if (staleCookie) {
+      return withLocaleCookie(request, clearAuthSessionCookies(NextResponse.next()));
+    }
+    return withLocaleCookie(request, NextResponse.next());
+  }
+
   if (
-    pathname === "/" ||
     pathname.startsWith("/s") ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/summary") ||
