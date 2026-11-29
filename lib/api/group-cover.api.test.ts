@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { readGroupCover } from "../group-images.ts";
 import { api, closeDatabase, installFakes, resetDatabase, signIn, storedBlobCount, type Session, uploadPng, givePlan } from "./test/harness.ts";
 
 // The group's photo: only the owner sets, changes, or removes it, and each change gets a new URL so
@@ -35,7 +36,12 @@ describe("group photo", () => {
     const saved = await api("PATCH", `/groups/${groupId}`, { body: { uploadId }, token: coach.accessToken });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     first = saved.body.group.imageUrl;
-    assert.match(first, /^https:\/\/public\.blob\.test\/groups\/[^/]+\/cover-[0-9a-f]+\.png$/u);
+    // Served by our own route from the private store.
+    assert.match(first, new RegExp(`^/api/group-images/${groupId}/[0-9a-f]{12}$`, "u"));
+    const stored = await readGroupCover(groupId);
+    assert.ok(stored, "the cover reads back");
+    assert.equal(stored.contentType, "image/png");
+    assert.equal(stored.version, first.split("/").pop());
     assert.equal(await cover(ana), first);
     const listed = await api("GET", "/groups", { token: ana.accessToken });
     assert.equal(listed.body.groups.find((group: { id: string }) => group.id === groupId).imageUrl, first);
