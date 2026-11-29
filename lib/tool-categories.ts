@@ -26,6 +26,9 @@ export type WriteToolCategory = (typeof WRITE_TOOL_CATEGORIES)[number];
 
 export const ASK_QUESTION_TOOL = "ask_question";
 
+// What the app does when they say yes to an idea or a recipe it showed.
+export const CARD_ANSWER_TOOLS: readonly string[] = ["add_suggested_meal", "save_suggested_recipe"];
+
 export type ToolIntent = {
   category: ToolCategory;
   text: string;
@@ -33,7 +36,18 @@ export type ToolIntent = {
 
 export const TOOL_CATEGORY_TOOLS: Record<ToolCategory, readonly string[]> = {
   none: [],
-  meal: ["lookup_product", "search_products", "save_product", "log_meal", "add_meal_items", "copy_meal"],
+  // The app adds an idea or saves a recipe with its own tools, and finds plain foods with find_foods.
+  meal: [
+    "lookup_product",
+    "search_products",
+    "find_foods",
+    "save_product",
+    "log_meal",
+    "add_meal_items",
+    "copy_meal",
+    "add_suggested_meal",
+    "save_suggested_recipe",
+  ],
   meal_delete: ["delete_meal_item"],
   goals: ["save_my_goals", "get_my_goals"],
   profile: ["save_my_profile", "get_my_profile"],
@@ -161,7 +175,9 @@ export function remainingWriteCategories(input: {
   categories: readonly ToolCategory[];
   toolNames: readonly string[];
 }): WriteToolCategory[] {
-  if (input.toolNames.includes(ASK_QUESTION_TOOL)) {
+  // Asking, or doing what they just said yes to on a card, is the turn's answer: the classifier
+  // sees only their words ("save that"), so its category may name something else.
+  if (input.toolNames.some((name) => name === ASK_QUESTION_TOOL || CARD_ANSWER_TOOLS.includes(name))) {
     return [];
   }
   const seen = new Set<WriteToolCategory>();
