@@ -204,8 +204,9 @@ export async function setRecipeItems(userId: string, id: string, items: readonly
         sortOrder,
       })),
     }),
+    // Other ingredients weigh something else cooked: the old weight would scale grams of it wrong.
     // Shown first in the list, as a recipe just changed.
-    prisma.recipe.update({ data: { updatedAt: new Date() }, where: { id } }),
+    prisma.recipe.update({ data: { cookedWeightGrams: null, updatedAt: new Date() }, where: { id } }),
   ]);
   return getRecipe(userId, id);
 }

@@ -849,7 +849,8 @@ async function resolveItem(
 
   let amount = item.amount;
   let unit = item.unit;
-  if (unit === "serving" && !servingSize) {
+  // Only for a plain food named without a barcode: a product without a serving size is not one.
+  if (unit === "serving" && !servingSize && !barcode) {
     const portion = basicPortion(name);
     if (portion) {
       amount = Math.round(item.amount * portion.grams * 10) / 10;

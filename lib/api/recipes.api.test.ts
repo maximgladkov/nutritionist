@@ -140,7 +140,9 @@ describe("recipes", () => {
   });
 
   it("has its ingredients swapped, removed and added, with the nutrition worked out again", async () => {
-    const recipe = await create();
+    const created = await create();
+    await api("PATCH", `/recipes/${created.id}`, { body: { cookedWeightGrams: 400 }, token: session.accessToken });
+    const recipe = created;
     const [chicken] = recipe.items;
     const items = [
       // Kept as it was.
@@ -157,8 +159,23 @@ describe("recipes", () => {
     assert.ok(body.recipe.items[1].metrics.energyKcal > 100, "the catalog's values");
     assert.ok(body.recipe.perServing.energyKcal > recipe.perServing.energyKcal - 130);
     assert.equal(body.recipe.steps.length, 2);
+    assert.equal(body.recipe.cookedWeightGrams, null, "weighed with other ingredients");
     assert.equal((await api("PUT", `/recipes/${recipe.id}/items`, { body: { items }, token: other.accessToken })).status, 404);
     assert.equal((await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).body.recipe.items.length, 3);
+  });
+});
+
+describe("a plain food in servings", () => {
+  it("is its household portion in grams when no serving size is known", async () => {
+    const { body, status } = await api("POST", "/recipes", {
+      body: { ...RECIPE, items: [{ amount: 1, name: "Banana", nutrimentsPer100g: { energyKcal100g: 89 }, unit: "serving" }] },
+      token: session.accessToken,
+    });
+    assert.equal(status, 201, JSON.stringify(body));
+    const [banana] = body.recipe.items;
+    assert.equal(banana.unit, "g");
+    assert.ok(banana.amount > 80 && banana.amount < 160, String(banana.amount));
+    assert.ok(banana.metrics.energyKcal > 70);
   });
 });
 
