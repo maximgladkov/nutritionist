@@ -23,7 +23,13 @@ jobs:
         with:
           node-version: 24
           cache: yarn
-      - run: yarn install --frozen-lockfile
+      # Install scripts are for the web app (Prisma's generate needs a database URL, HeroUI Pro a
+      # token); the import only needs the Prisma client, generated below.
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      - run: yarn prisma generate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - run: yarn prisma migrate deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

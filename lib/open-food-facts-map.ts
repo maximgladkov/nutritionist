@@ -126,9 +126,42 @@ export function mapNutriments(nutriments: Record<string, unknown> | undefined): 
 export function extractProductNutriments(product: Record<string, unknown>): ProductNutriments {
   const legacy = mapNutriments(asRecord(product.nutriments));
   if (Object.keys(legacy).length > 0) {
-    return legacy;
+    return correctKilojoulesAsKcal(legacy);
   }
-  return mapAggregatedNutriments(product.nutrition);
+  return correctKilojoulesAsKcal(mapAggregatedNutriments(product.nutrition));
+}
+
+// About 1 in 70 Open Food Facts products has its kilojoules typed into the kcal field: the
+// protein, carbs, fat and fibre are right, and the "kcal" is 4.184 times what they add up to
+// (peach gummies at 1,428 kcal per 100 g). Convert those back. Only that ratio is touched, so
+// other mistakes and alcohol (whose calories the macros don't explain at all) are left alone.
+const KJ_AS_KCAL_RATIO = { max: 4.5, min: 3.9 };
+const MIN_EXPLAINED_KCAL = 5;
+
+export function correctKilojoulesAsKcal(nutriments: ProductNutriments): ProductNutriments {
+  const corrected = { ...nutriments };
+  const units = [
+    ["energyKcal100g", "proteins100g", "carbohydrates100g", "fat100g", "fiber100g"],
+    ["energyKcal100ml", "proteins100ml", "carbohydrates100ml", "fat100ml", "fiber100ml"],
+  ] as const;
+  for (const [energyKey, proteinKey, carbsKey, fatKey, fiberKey] of units) {
+    const kcal = corrected[energyKey];
+    const protein = corrected[proteinKey];
+    const carbs = corrected[carbsKey];
+    const fat = corrected[fatKey];
+    if (kcal === undefined || protein === undefined || carbs === undefined || fat === undefined) {
+      continue;
+    }
+    const explained = 4 * protein + 4 * carbs + 9 * fat + 2 * (corrected[fiberKey] ?? 0);
+    if (explained < MIN_EXPLAINED_KCAL) {
+      continue;
+    }
+    const ratio = kcal / explained;
+    if (ratio >= KJ_AS_KCAL_RATIO.min && ratio <= KJ_AS_KCAL_RATIO.max) {
+      corrected[energyKey] = Math.round((kcal / KJ_PER_KCAL) * 10) / 10;
+    }
+  }
+  return corrected;
 }
 
 export function mapProductFields(product: OffApiProduct, fallbackBarcode?: string): {
