@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { api, closeDatabase, installFakes, resetDatabase, signIn, type Session } from "./test/harness.ts";
+import { api, closeDatabase, givePlan, installFakes, resetDatabase, signIn, type Session } from "./test/harness.ts";
 
 let session: Session;
 
@@ -111,7 +111,7 @@ describe("profile", () => {
       { nutrientOrder: ["protein", "kcal"] },
       { nutrientOrder: ["protein", "protein", "fat", "carbs"] },
       { nutrientOrder: ["protein", "kcal", "fat", "sugar"] },
-      { theme: "dark" },
+      { colorMode: "dark" },
     ]) {
       const result = await api("PATCH", "/me", { body: { preferences }, token: session.accessToken });
       assert.equal(result.status, 400, JSON.stringify(preferences));
@@ -198,5 +198,53 @@ describe("devices and linking", () => {
     assert.ok(created.body.code.length >= 4);
     const invalid = await api("POST", "/me/link-codes/consume", { body: { code: "NOPE99" }, token: session.accessToken });
     assert.equal(invalid.status, 400);
+  });
+});
+
+describe("theme", () => {
+  const setTheme = (theme: unknown, token: string) =>
+    api("PATCH", "/me", { body: { preferences: { theme } }, token });
+
+  it("needs a plan with themes for anything but the default", async () => {
+    const free = await signIn("theme-free@example.com", {});
+    const refused = await setTheme("ocean", free.accessToken);
+    assert.equal(refused.status, 403, JSON.stringify(refused.body));
+    assert.equal(refused.body.error.code, "plan_limit");
+    assert.deepEqual(refused.body.error.details, { feature: "themes", plan: "free", planName: "Free" });
+    const me = await api("GET", "/me", { token: free.accessToken });
+    assert.equal(me.body.preferences.theme, undefined);
+
+    // Going back to the default is always allowed.
+    const reset = await setTheme("champagne", free.accessToken);
+    assert.equal(reset.status, 200, JSON.stringify(reset.body));
+    assert.equal(reset.body.preferences.theme, "champagne");
+  });
+
+  it("saves the theme on Plus and keeps it when the plan lapses", async () => {
+    const plus = await signIn("theme-plus@example.com", {});
+    await givePlan(plus.userId, "plus");
+    const saved = await setTheme("halloween", plus.accessToken);
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal(saved.body.preferences.theme, "halloween");
+
+    // Another preference leaves the theme as it is.
+    await api("PATCH", "/me", { body: { preferences: { onboarding: "done" } }, token: plus.accessToken });
+
+    await givePlan(plus.userId, "plus", new Date("2001-01-01T00:00:00Z"));
+    const lapsed = await api("GET", "/me", { token: plus.accessToken });
+    assert.equal(lapsed.body.plan, "free");
+    assert.equal(lapsed.body.preferences.theme, "halloween");
+    // ...but it can't be changed to another one until they upgrade again.
+    assert.equal((await setTheme("ocean", plus.accessToken)).status, 403);
+  });
+
+  it("rejects a malformed theme", async () => {
+    const pro = await signIn("theme-pro@example.com", {});
+    await givePlan(pro.userId, "pro10");
+    for (const theme of ["", "Ocean", "-x", "a".repeat(41), "ocean blue", 3, null]) {
+      const result = await setTheme(theme, pro.accessToken);
+      assert.equal(result.status, 400, JSON.stringify(theme));
+    }
+    assert.equal((await setTheme("deepsea", pro.accessToken)).status, 200);
   });
 });

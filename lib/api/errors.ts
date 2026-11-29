@@ -26,7 +26,7 @@ export const forbidden = (message = "You cannot do that.") => new ApiError(403, 
 export const notFound = (message = "Not found.") => new ApiError(404, "not_found", message);
 export const invalid = (message: string, details?: unknown) => new ApiError(400, "invalid_request", message, details);
 
-export type PlanFeature = "groups" | "reviews" | "talk";
+export type PlanFeature = "groups" | "reviews" | "talk" | "themes";
 
 // Something the person's plan doesn't allow: the app offers an upgrade from it.
 export const planLimit = (feature: PlanFeature, plan: PlanId, message: string) =>
