@@ -4,6 +4,7 @@ import { BASIC_CATALOGUE } from "./basic-foods/catalogue.ts";
 import { BASIC_FOOD_LANGS } from "./basic-foods/types.ts";
 import { USDA_VALUES } from "./basic-foods/usda-values.ts";
 import { editDistance, foldName, matchBasicFoods, splitNames } from "./basic-foods.ts";
+import { BRAND_NAMES } from "./basic-foods-brands.ts";
 import { BASIC_FOOD_CASES, NO_BASIC_FOOD } from "./basic-foods-cases.ts";
 
 function firstIds(query: string, lang?: (typeof BASIC_FOOD_LANGS)[number]): string[] {
@@ -92,6 +93,20 @@ describe("the catalogue", () => {
     }
   });
 
+  // Values typed in by hand (not copied from USDA) have to add up: kcal ≈ 4·protein + 4·carbs +
+  // 9·fat. Nori is listed as the Japanese tables print it, from available carbohydrate.
+  it("has hand-entered values that add up", () => {
+    for (const family of BASIC_CATALOGUE) {
+      for (const variant of family.variants) {
+        const values = variant.per100;
+        if (!values || variant.id === "nori-roasted") continue;
+        const estimate = 4 * values.proteins100g + 4 * values.carbohydrates100g + 9 * values.fat100g;
+        const tolerance = Math.max(20, 0.15 * values.energyKcal100g);
+        assert.ok(Math.abs(values.energyKcal100g - estimate) <= tolerance, `${variant.id}: ${values.energyKcal100g} kcal, macros give ${estimate.toFixed(0)}`);
+      }
+    }
+  });
+
   it("never gives one name to two foods", () => {
     const owners = new Map<string, string>();
     for (const family of BASIC_CATALOGUE) {
@@ -102,6 +117,18 @@ describe("the catalogue", () => {
         owners.set(name, family.id);
       }
     }
+  });
+});
+
+// Brands sit one letter from food words ("Milka", "Mars", "Nespresso"). These few are one letter
+// from a real food name in some language and are accepted; any other brand that starts showing
+// a card is a regression.
+const BRANDS_NEAR_FOOD_WORDS = new Set(["Aneto", "Aranca", "Combino", "Lima", "Lotte", "Maizena", "Mandolé", "Rapunzel", "Siro", "Skandia", "Trias"]);
+
+describe("brands", () => {
+  it("put no card above the results", () => {
+    const carded = BRAND_NAMES.filter((brand) => !BRANDS_NEAR_FOOD_WORDS.has(brand) && firstIds(brand).length > 0);
+    assert.deepEqual(carded, []);
   });
 });
 

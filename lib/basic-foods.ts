@@ -18,7 +18,8 @@ export type BasicMatch = {
 
 const MAX_FAMILIES = 3;
 const MAX_VARIANTS = 3;
-const MIN_PREFIX_LENGTH = 3;
+const MIN_PREFIX_LENGTH = 4;
+const PREFIX_SHARE = 0.75;
 
 // Letters folded the way NFD can't: "œuf" is typed as "oeuf", "Straße" as "strasse".
 const SPECIAL_LETTERS: Record<string, string> = {
@@ -141,20 +142,60 @@ export function editDistance(a: string, b: string, max: number): number {
   return previous[right.length]!;
 }
 
-// How far a typed word is from a catalogue word: 0 the same, null not the same word. An ending of
-// up to two letters on a word of four or more counts as an inflection ("мандаринов", "Äpfeln").
+// Endings that make a Latin-script word plural or inflected ("Äpfeln", "mandarinas"). Cyrillic
+// endings vary too much to list, and brands in Cyrillic are rare, so any two letters count there.
+const LATIN_ENDINGS = new Set(["s", "es", "e", "n", "en", "er", "ns"]);
+
+// "aple" → "apple", "chiken" → "chicken", "brest" → "breast": one letter missing, one too many, or
+// two swapped. Short words only allow these, never a different letter, which turns brands into
+// foods ("Mars" → "mais", "Oreo" → "orzo").
+function oneGapOrSwap(a: string, b: string): boolean {
+  const left = [...a];
+  const right = [...b];
+  if (left.length === right.length) {
+    const diff = left.flatMap((char, index) => (char === right[index] ? [] : [index]));
+    return diff.length === 2 && diff[1] === diff[0]! + 1 && left[diff[0]!] === right[diff[1]!] && left[diff[1]!] === right[diff[0]!];
+  }
+  const [short, long] = left.length < right.length ? [left, right] : [right, left];
+  if (long.length - short.length !== 1) return false;
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i += 1;
+  return short.slice(i).join("") === long.slice(i + 1).join("");
+}
+
+// How far a typed word is from a catalogue word: 0 the same, null not the same word. Brands sit
+// close to food words ("Milka", "Nespresso", "Corny"), so everything beyond the exact word is
+// narrow: the first letter must be right, an inflection is a known ending on a word of five or
+// more letters, and a typo is one slip in a word of four to eight letters (only a gap or a swap
+// below six), two beyond.
 function wordDistance(name: string, typed: string): { edits: number; kind: "exact" | "inflected" | "typo" } | null {
   if (name === typed) return { edits: 0, kind: "exact" };
   if (!isAlphabetic(name) || !isAlphabetic(typed)) return null;
-  const nameLength = [...name].length;
-  const typedLength = [...typed].length;
-  if (nameLength >= 4 && typed.startsWith(name) && typedLength - nameLength <= 2) {
-    return { edits: typedLength - nameLength, kind: "inflected" };
+  const nameChars = [...name];
+  const typedChars = [...typed];
+  if (nameChars[0] !== typedChars[0]) return null;
+  const cyrillic = /\p{Script=Cyrillic}/u.test(name);
+  if (nameChars.length >= 5 && typed.startsWith(name)) {
+    const ending = typedChars.slice(nameChars.length).join("");
+    if (cyrillic ? ending.length <= 2 : LATIN_ENDINGS.has(ending)) {
+      return { edits: ending.length, kind: "inflected" };
+    }
   }
-  const max = allowedEdits(Math.min(nameLength, typedLength));
+  const shortest = Math.min(nameChars.length, typedChars.length);
+  const max = allowedEdits(shortest);
   if (max === 0) return null;
-  const edits = editDistance(name, typed, max);
-  return edits <= max ? { edits, kind: "typo" } : null;
+  // Cyrillic: any slip ("мандорин"); brands are rarely written in it. Latin: only a gap or a
+  // swap inside the word, since one changed or added letter is how brands look like food
+  // ("Muller" → mullet, "Castagno" → castagne, "Milka" → milk).
+  if (cyrillic) {
+    const edits = editDistance(name, typed, max);
+    return edits <= max ? { edits, kind: "typo" } : null;
+  }
+  if (typed.startsWith(name)) return null;
+  // Under six letters only a missing one ("aple"): a swapped or extra letter there is more often
+  // another word ("Rios", "Frigo", "Sotya") than a slip.
+  if (shortest < 6 && typedChars.length >= nameChars.length) return null;
+  return oneGapOrSwap(name, typed) ? { edits: 1, kind: "typo" } : null;
 }
 
 type Hit = { cost: number; entry: AliasEntry; kind: BasicMatchKind };
@@ -188,7 +229,10 @@ function nearHits(index: CatalogueIndex, tokens: readonly string[]): Hit[] {
   }
   if (hits.length === 0) return [];
   const best = Math.min(...hits.map((hit) => hit.cost));
-  return hits.filter((hit) => hit.cost === best);
+  const closest = hits.filter((hit) => hit.cost === best);
+  // A typo close to several foods ("coca": cocoa, cola, coconut) means none of them for sure.
+  const typoFamilies = new Set(closest.filter((hit) => hit.kind === "typo").map((hit) => hit.entry.family.id));
+  return typoFamilies.size > 1 ? [] : closest;
 }
 
 // The start of a name, while it's still being typed: "мандари", "chicken bre". Only when the
@@ -199,8 +243,11 @@ function prefixHits(index: CatalogueIndex, folded: string): Hit[] {
   // Every word already typed in full ("cheese", "сыр") isn't the start of something longer:
   // those words name no one food on purpose, so "cheese" mustn't become "cheese slices".
   if (folded.split(" ").every((word) => index.words.has(word))) return [];
+  // Most of the name, not its first syllable: "мандари" is a tangerine on its way, "Alba" isn't
+  // an apricot ("albaricoque") and "Château" isn't a steak.
+  const typedLength = [...folded].length;
   const hits = index.entries
-    .filter((entry) => entry.folded.startsWith(folded))
+    .filter((entry) => entry.folded.startsWith(folded) && typedLength >= PREFIX_SHARE * [...entry.folded].length)
     .map((entry) => ({ cost: [...entry.folded].length, entry, kind: "prefix" as const }));
   const families = new Set(hits.map((hit) => hit.entry.family.id));
   return families.size > 0 && families.size <= MAX_FAMILIES ? hits : [];
@@ -250,15 +297,19 @@ export function matchBasicFoods(
   const folded = foldName(query);
   if (!folded) return [];
   const tokens = folded.split(" ");
-  for (const find of [
-    () => exactHits(index, folded),
-    () => nearHits(index, tokens),
-    () => prefixHits(index, folded),
-  ]) {
-    const hits = find();
-    if (hits.length > 0) return toMatches(hits, options.lang);
+  const exact = exactHits(index, folded);
+  if (exact.length > 0) return toMatches(exact, options.lang);
+  const near = nearHits(index, tokens);
+  if (near.length > 0) {
+    // A typo of one food that is also the start of another's name ("coca": cocoa, or "coca
+    // cola" on its way) could be either, so neither gets the card.
+    const families = new Set(near.map((hit) => hit.entry.family.id));
+    const typo = near.some((hit) => hit.kind === "typo");
+    const startsOther = typo && index.entries.some((entry) => !families.has(entry.family.id) && entry.folded.startsWith(folded));
+    return startsOther ? [] : toMatches(near, options.lang);
   }
-  return [];
+  const prefix = prefixHits(index, folded);
+  return prefix.length > 0 ? toMatches(prefix, options.lang) : [];
 }
 
 export function displayName(names: Record<BasicFoodLang, string>, lang: BasicFoodLang): string {

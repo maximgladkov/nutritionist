@@ -170,6 +170,13 @@ export const BASIC_FOOD_CASES: readonly (readonly [query: string, firstForm: str
 export const NO_BASIC_FOOD: readonly string[] = [
   "Hacendado",
   "Schweppes",
+  "Milka",
+  "Mars",
+  "Oreo",
+  "Nespresso",
+  "Corny",
+  "Goya",
+  "Castagno",
   "Eiskaffee",
   "грис",
   "Рижский бальзам",

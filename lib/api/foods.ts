@@ -182,7 +182,7 @@ export function isBasicFoodId(id: string): boolean {
   return id.startsWith(BASIC_PREFIX);
 }
 
-function basicLang(locale: string | undefined): BasicFoodLang {
+export function basicFoodLang(locale: string | undefined): BasicFoodLang {
   return (BASIC_FOOD_LANGS as readonly string[]).includes(locale ?? "") ? (locale as BasicFoodLang) : "en";
 }
 
@@ -223,7 +223,7 @@ export function toBasicFoodSummary(family: BasicFamily, variant: BasicVariant, l
 // The plain foods a search means, for the card above the results: one food's forms, or the
 // first form of a few foods when the query names several. Empty when it names none.
 export function searchBasicFoods(query: string, locale?: string): FoodSummary[] {
-  const lang = basicLang(locale);
+  const lang = basicFoodLang(locale);
   return matchBasicFoods(query, { lang }).flatMap((match) =>
     match.variants.map((variant) => toBasicFoodSummary(match.family, variant, lang)),
   );
@@ -231,7 +231,7 @@ export function searchBasicFoods(query: string, locale?: string): FoodSummary[] 
 
 export function findBasicFood(id: string, locale?: string): FoodSummary | null {
   const found = findBasicVariant(id.slice(BASIC_PREFIX.length));
-  return found ? toBasicFoodSummary(found.family, found.variant, basicLang(locale)) : null;
+  return found ? toBasicFoodSummary(found.family, found.variant, basicFoodLang(locale)) : null;
 }
 
 export async function findFoodByBarcode(barcode: string, country?: string): Promise<FoodDetail | null> {
