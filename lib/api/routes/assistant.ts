@@ -25,6 +25,13 @@ const voiceNoteSchema = z.object({
   uploadId: z.string().min(1).optional(),
 });
 
+// How a chat reply went on the phone, in ms from tapping send: what the server can't see.
+const replyTimingSchema = z.object({
+  marks: z.record(z.string().max(40), z.number().min(0).max(600_000)).refine((marks) => Object.keys(marks).length <= 40),
+  sessionId: z.string().max(200).optional(),
+  turnId: z.string().max(200).optional(),
+});
+
 const talkLinesSchema = z.object({
   lines: z
     .array(
@@ -39,6 +46,17 @@ const talkLinesSchema = z.object({
 
 // Messages themselves go straight to eve (/eve/v1/session), which streams the reply.
 export const assistantRoutes: RouteDefinition[] = [
+  {
+    // Logged next to the server's own records (Vercel logs, `type: "reply-timing"`), to find where
+    // a slow reply spent its time.
+    async handler({ request, user }) {
+      const body = await readJson(request, replyTimingSchema);
+      console.info(JSON.stringify({ type: "reply-timing", userId: user.id, ...body }));
+      return json({ ok: true });
+    },
+    method: "POST",
+    path: "/assistant/timings",
+  },
   {
     handler: async ({ user }) => ({
       messages: await homeCardMessages(user.id, apiDeps().now()),

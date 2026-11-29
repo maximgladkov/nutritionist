@@ -10,7 +10,7 @@ import { requireUser } from "../lib/require-user";
 
 export default defineTool({
   description:
-    "Suggest a recipe in the app: the answer to what to eat, cook or have for a meal, and to ideas for one. Give it with ingredients for all the servings together and short steps. The caller can save it to their recipes; nothing is saved or logged until they do, so never say it was. Give every ingredient an amount, and a barcode or nutrimentsPer100g from find_foods or list_frequent_foods when you have it. Respect foods they avoid or are allergic to. Write it in their language. Only works in the app.",
+    "Suggest a recipe in the app: the answer to what to eat, cook or have for a meal, and to ideas for one. Give it with ingredients for all the servings together and short steps. The caller can save it to their recipes; nothing is saved or logged until they do, so never say it was. Give every ingredient a name in their language and an amount in g or ml; do not look foods up first, since each ingredient is found in the catalog for its nutrition. Pass a barcode only for a product of theirs you already know. Respect foods they avoid or are allergic to. Write it in their language. Only works in the app.",
   inputSchema: z.object({
     description: z.string().max(300).optional(),
     ingredients: z.array(mealItemInputSchema).min(1).max(30),
