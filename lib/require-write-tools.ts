@@ -121,6 +121,31 @@ export function toolCallRoundsAfterLastUser(prompt: LanguageModelV4Prompt): numb
   return rounds;
 }
 
+// The same tool with the same input twice in a turn: requiring yet another call would only repeat it.
+export function repeatsToolCallAfterLastUser(prompt: LanguageModelV4Prompt): boolean {
+  const start = lastUserIndex(prompt);
+  if (start < 0) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const message of prompt.slice(start + 1)) {
+    if (message.role !== "assistant") {
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type !== "tool-call") {
+        continue;
+      }
+      const key = `${part.toolName} ${typeof part.input === "string" ? part.input : JSON.stringify(part.input)}`;
+      if (seen.has(key)) {
+        return true;
+      }
+      seen.add(key);
+    }
+  }
+  return false;
+}
+
 export function toolNamesFromModelContent(content: readonly LanguageModelV4Content[]): string[] {
   return content.filter((part) => part.type === "tool-call").map((part) => part.toolName);
 }
@@ -202,6 +227,7 @@ export function writeToolPolicy(input: {
     remainingAllowlist.length > 0 &&
     paramsHaveCallableTools(input.params) &&
     toolCallRoundsAfterLastUser(input.params.prompt) < requiredWriteStepCap(input.categories) &&
+    !repeatsToolCallAfterLastUser(input.params.prompt) &&
     remaining.length > 0;
   return { remainingAllowlist, shouldRequire };
 }

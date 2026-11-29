@@ -550,3 +550,54 @@ describe("in the app, sorting alongside the answer", () => {
     assert.ok(ms < 400, String(ms));
   });
 });
+
+function afterCalls(categories: readonly string[], text: string, calls: readonly { input: string; toolName: string }[]): LanguageModelV4Prompt {
+  const prompt: LanguageModelV4Prompt = [
+    { content: formatToolCategoriesContext(categories as never), role: "system" },
+    { content: [{ text, type: "text" }], role: "user" },
+  ];
+  calls.forEach((call, index) => {
+    const toolCallId = `c${String(index)}`;
+    prompt.push(
+      { content: [{ input: call.input, toolCallId, toolName: call.toolName, type: "tool-call" }], role: "assistant" },
+      {
+        content: [{ output: { type: "text", value: "ok" }, toolCallId, toolName: call.toolName, type: "tool-result" }],
+        role: "tool",
+      },
+    );
+  });
+  return prompt;
+}
+
+describe("loops", () => {
+  it("a meal idea shown answers a meal ask: swapping an idea no longer shows it four times", () => {
+    for (const toolName of ["suggest_meal", "suggest_recipe", "show_foods"]) {
+      const prompt = afterCalls(["meal"], "Swap this breakfast idea for something else", [{ input: '{"items":[]}', toolName }]);
+      assert.equal(writeToolPolicy({ categories: ["meal"], params: params(prompt) }).shouldRequire, false, toolName);
+    }
+  });
+
+  it("still requires the goals part after an idea is shown", () => {
+    const prompt = afterCalls(["meal", "goals"], "suggest dinner and set protein to 150", [{ input: "{}", toolName: "suggest_recipe" }]);
+    assert.equal(writeToolPolicy({ categories: ["meal", "goals"], params: params(prompt) }).shouldRequire, true);
+  });
+
+  // Accepted: on "log a banana and suggest dinner" an idea shown first ends the forcing of the log.
+  it("an idea shown first counts for the meal part of a mixed ask", () => {
+    const prompt = afterCalls(["meal"], "log a banana and suggest dinner", [{ input: "{}", toolName: "suggest_recipe" }]);
+    assert.equal(writeToolPolicy({ categories: ["meal"], params: params(prompt) }).shouldRequire, false);
+  });
+
+  it("stops requiring once a call repeats with the same input", () => {
+    const prompt = afterCalls(["meal", "goals"], "log milk and set protein to 150", [
+      { input: '{"q":"milk"}', toolName: "lookup_product" },
+      { input: '{"q":"milk"}', toolName: "lookup_product" },
+    ]);
+    assert.equal(writeToolPolicy({ categories: ["meal", "goals"], params: params(prompt) }).shouldRequire, false);
+  });
+
+  it("saying yes to a card answers the turn, with no filler calls after it", () => {
+    const prompt = afterCalls(["meal"], "Давай, добавь", [{ input: '{"cardId":"x"}', toolName: "add_suggested_meal" }]);
+    assert.equal(writeToolPolicy({ categories: ["meal"], params: params(prompt) }).shouldRequire, false);
+  });
+});

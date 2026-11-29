@@ -323,3 +323,15 @@ export function findBasicVariant(id: string): { family: BasicFamily; variant: Ba
   }
   return null;
 }
+
+// The household portion of the plain food a name means, for "1 serving of banana" with no serving
+// size given: 1 banana is its medium portion in grams, not an error the model answers by writing the
+// whole meal again. Only a name people use for one food, or an inflection of one: a typo or the start
+// of a name doesn't pick someone's portion.
+export function basicPortion(name: string): { grams: number; unit: "g" | "ml" } | null {
+  const matches = matchBasicFoods(name);
+  const match = matches.length === 1 ? matches[0] : undefined;
+  if (!match || (match.kind !== "exact" && match.kind !== "inflected")) return null;
+  const portion = match.variants[0]?.portion;
+  return portion ? { grams: portion.grams, unit: match.family.basis ?? "g" } : null;
+}
