@@ -5,7 +5,8 @@ import { leanMiddleware } from "../lib/assistant/recent";
 import { createRequireWriteToolsMiddleware } from "../lib/require-write-tools";
 import { classifyToolCategories } from "../lib/telegram-ack";
 
-const MODEL_ID = "alibaba/qwen3.7-flash";
+// ASSISTANT_MODEL tries another Gateway model without a code change.
+const MODEL_ID = process.env.ASSISTANT_MODEL?.trim() || "alibaba/qwen3.7-flash";
 
 export default defineAgent({
   defaultTools: false,
