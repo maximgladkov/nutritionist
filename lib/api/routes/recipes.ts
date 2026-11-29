@@ -12,6 +12,7 @@ import {
   RecipeWeightError,
   removeRecipePhoto,
   setRecipeCookedWeight,
+  setRecipeItems,
   type RecipeView,
 } from "../../recipes.ts";
 import { userCountry } from "../foods.ts";
@@ -130,6 +131,28 @@ export const recipeRoutes: RouteDefinition[] = [
     },
     method: "PATCH",
     path: "/recipes/:id",
+  },
+  {
+    // The ingredients as the person edited them: a food swapped, removed or added. Foods picked in
+    // the app come by id with the catalog's values; the others are sent back as they were.
+    async handler({ locale, params, request, user }) {
+      const body = await readJson(request, z.object({ items: z.array(mealItemInputSchema).min(1).max(30) }).strict());
+      const recipe = await requireRecipe(user.id, params.id);
+      const content = await composeRecipe({
+        country: await userCountry(user.id),
+        items: await toMealItemInputs(body.items, await locale()),
+        name: recipe.name,
+        servings: recipe.servings,
+        steps: recipe.steps,
+      });
+      const saved = await setRecipeItems(user.id, recipe.id, content.items);
+      if (!saved) {
+        throw notFound("Recipe not found.");
+      }
+      return { recipe: saved };
+    },
+    method: "PUT",
+    path: "/recipes/:id/items",
   },
   {
     async handler({ params, user }) {

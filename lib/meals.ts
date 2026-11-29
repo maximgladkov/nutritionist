@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { basicPortion } from "./basic-foods.ts";
 import { resolveProductByBarcode } from "./catalog-product.ts";
 import { inferMealLabel } from "./meal-label.ts";
 import { choosePackagedFoodName } from "./open-food-facts-name.ts";
@@ -846,10 +847,21 @@ async function resolveItem(
     throw new MealError("name is required when barcode is not provided");
   }
 
+  let amount = item.amount;
+  let unit = item.unit;
+  // Only for a plain food named without a barcode: a product without a serving size is not one.
+  if (unit === "serving" && !servingSize && !barcode) {
+    const portion = basicPortion(name);
+    if (portion) {
+      amount = Math.round(item.amount * portion.grams * 10) / 10;
+      unit = portion.unit;
+    }
+  }
+
   try {
     const computed = computeItemNutrition({
-      amount: item.amount,
-      unit: item.unit,
+      amount,
+      unit,
       servingSize,
       nutriments,
     });
@@ -859,8 +871,8 @@ async function resolveItem(
       brand,
       barcode,
       imageUrl,
-      amount: item.amount,
-      unit: item.unit,
+      amount,
+      unit,
       grams: computed.grams,
       nutriments,
       metrics: computed.metrics,

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { BASIC_CATALOGUE } from "./basic-foods/catalogue.ts";
 import { BASIC_FOOD_LANGS } from "./basic-foods/types.ts";
 import { USDA_VALUES } from "./basic-foods/usda-values.ts";
-import { editDistance, foldName, matchBasicFoods, splitNames } from "./basic-foods.ts";
+import { basicPortion, editDistance, foldName, matchBasicFoods, splitNames } from "./basic-foods.ts";
 import { readdirSync } from "node:fs";
 import { BRAND_NAMES } from "./basic-foods-brands.ts";
 import { BASIC_FOOD_IMAGE_IDS } from "./basic-foods/image-ids.ts";
@@ -157,4 +157,19 @@ describe("multilingual basic-food queries", () => {
       assert.deepEqual(firstIds(query), []);
     });
   }
+});
+
+describe("basicPortion", () => {
+  it("gives a plain food's household portion in any language", () => {
+    const banana = basicPortion("Banana");
+    assert.ok(banana && banana.grams > 80 && banana.grams < 160, JSON.stringify(banana));
+    assert.equal(banana?.unit, "g");
+    assert.deepEqual(basicPortion("банан"), banana);
+  });
+
+  it("gives none for a typo, a dish or an unknown name", () => {
+    assert.equal(basicPortion("bananna"), null);
+    assert.equal(basicPortion("Café cortado"), null);
+    assert.equal(basicPortion("Chicken tikka masala"), null);
+  });
 });

@@ -188,6 +188,29 @@ export async function setRecipeCookedWeight(userId: string, id: string, cookedWe
   return count > 0 ? getRecipe(userId, id) : null;
 }
 
+// Puts a new list of ingredients in place of the old one: a food swapped, removed or added.
+export async function setRecipeItems(userId: string, id: string, items: readonly RecipeIngredient[]): Promise<RecipeView | null> {
+  const recipe = await prisma.recipe.findFirst({ select: { id: true }, where: { id, userId } });
+  if (!recipe) {
+    return null;
+  }
+  await prisma.$transaction([
+    prisma.recipeItem.deleteMany({ where: { recipeId: id } }),
+    prisma.recipeItem.createMany({
+      data: items.map(({ grams: _grams, metrics: _metrics, ...item }, sortOrder) => ({
+        ...item,
+        nutrimentsPer100g: item.nutrimentsPer100g as Prisma.InputJsonValue,
+        recipeId: id,
+        sortOrder,
+      })),
+    }),
+    // Other ingredients weigh something else cooked: the old weight would scale grams of it wrong.
+    // Shown first in the list, as a recipe just changed.
+    prisma.recipe.update({ data: { cookedWeightGrams: null, updatedAt: new Date() }, where: { id } }),
+  ]);
+  return getRecipe(userId, id);
+}
+
 // Adds an uploaded photo after the recipe's others; adding the same one again changes nothing.
 export async function addRecipePhoto(userId: string, id: string, attachmentId: string): Promise<RecipeView | null> {
   const recipe = await prisma.recipe.findFirst({ select: { id: true }, where: { id, userId } });

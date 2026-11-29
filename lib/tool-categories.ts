@@ -29,6 +29,11 @@ export const ASK_QUESTION_TOOL = "ask_question";
 // What the app does when they say yes to an idea or a recipe it showed.
 export const CARD_ANSWER_TOOLS: readonly string[] = ["add_suggested_meal", "save_suggested_recipe"];
 
+// Cards the app shows for a food ask ("swap this idea", "what's for dinner?"): what they ask for
+// is the card, so showing one answers a meal ask. Without this the guard kept requiring a meal
+// tool and the model showed the same idea four times.
+export const MEAL_DISPLAY_TOOLS: readonly string[] = ["suggest_meal", "suggest_recipe", "show_foods"];
+
 export type ToolIntent = {
   category: ToolCategory;
   text: string;
@@ -182,6 +187,9 @@ export function remainingWriteCategories(input: {
   }
   const seen = new Set<WriteToolCategory>();
   for (const name of input.toolNames) {
+    if (MEAL_DISPLAY_TOOLS.includes(name)) {
+      seen.add("meal");
+    }
     const category = categoryForTool(name);
     if (category !== null) {
       seen.add(category);
