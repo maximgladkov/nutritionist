@@ -188,7 +188,10 @@ function SettingsSection({
         <h2 className="text-foreground text-sm font-semibold">{title}</h2>
         <p className="text-muted mt-0.5 text-xs">{description}</p>
       </header>
-      <ItemCardGroup className="min-w-0 overflow-hidden">{children}</ItemCardGroup>
+      {/* On narrow screens a row's control moves under its title instead of squeezing it. */}
+      <ItemCardGroup className="min-w-0 overflow-hidden [&_[data-slot=item-card-content]]:basis-auto [&_[data-slot=item-card-content]]:max-w-[calc(100%_-_3rem)] [&_[data-slot=item-card]]:flex-wrap">
+        {children}
+      </ItemCardGroup>
     </section>
   );
 }

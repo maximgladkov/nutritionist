@@ -5,10 +5,10 @@ import { useAppLocale } from "@/app/_components/lingui-client-provider";
 import { bootTelegramWebApp } from "@/app/_components/telegram-webapp-client";
 import { getInviteMembershipAction, joinGroupAction } from "@/app/actions/groups";
 import type { GroupInvitePreview, GroupShareKind, StaleGroupInvite } from "@/lib/groups";
-import { firstName, personInitials, splitInviteCode } from "@/lib/group-invite-view";
+import { firstName, personInitials } from "@/lib/group-invite-view";
 import { isLocale, localeDisplayName, locales } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
-import { ArrowRight, CircleCheckFill, Clock, Copy, Persons, Smartphone } from "@gravity-ui/icons";
+import { ArrowRight, Check, CircleCheckFill, Clock, Copy, Persons, Smartphone } from "@gravity-ui/icons";
 import { Button, buttonVariants, Label, ListBox, Select } from "@heroui/react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -272,7 +272,6 @@ function GroupCard({ preview }: { readonly preview: GroupInvitePreview }) {
 function InviteCode({ code }: { readonly code: string }) {
   const { t } = useLingui();
   const [copied, setCopied] = useState(false);
-  const [first, second] = splitInviteCode(code);
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
@@ -290,23 +289,28 @@ function InviteCode({ code }: { readonly code: string }) {
       <div className="flex items-center gap-2">
         <div
           aria-label={t`Code ${code.split("").join(" ")}`}
-          className="bg-surface-secondary font-display flex h-14 grow items-center justify-center gap-1 rounded-2xl text-[26px] font-extrabold tracking-[0.12em] lg:h-[60px] lg:gap-1.5 lg:text-[28px]"
+          className="bg-surface-secondary font-display flex h-14 min-w-0 grow items-center justify-center rounded-2xl px-3 text-[26px] font-extrabold tracking-[0.12em] whitespace-nowrap lg:h-[60px] lg:text-[28px]"
           role="img"
         >
-          <span>{first}</span>
-          <span className="text-gold-500 tracking-normal">·</span>
-          <span>{second}</span>
+          {code}
         </div>
+        {/* Icon only, so it fits in every language; the label and the status say what it does. */}
         <Button
-          aria-label={copied ? t`Copied` : t`Copy code`}
-          className="bg-surface shadow-surface lg:bg-surface-secondary h-14 w-14 flex-col gap-0.5 rounded-2xl text-[10px] font-extrabold lg:h-[60px] lg:w-[60px] lg:shadow-none"
+          aria-label={t`Copy code`}
+          className="bg-surface shadow-surface lg:bg-surface-secondary size-14 shrink-0 rounded-2xl lg:size-[60px] lg:shadow-none"
           isIconOnly
           onPress={() => void copy()}
           variant="tertiary"
         >
-          <Copy aria-hidden="true" className="size-5" />
-          <span className="lg:hidden">{copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}</span>
+          {copied ? (
+            <Check aria-hidden="true" className="text-success size-5" />
+          ) : (
+            <Copy aria-hidden="true" className="size-5" />
+          )}
         </Button>
+        <span aria-live="polite" className="sr-only" role="status">
+          {copied ? <Trans>Copied</Trans> : null}
+        </span>
       </div>
       <p className="text-muted m-0 text-xs/[17px]">
         <Trans>Or open Btr.me, go to Groups › Join with code and type it in.</Trans>
@@ -398,12 +402,12 @@ function InviteActions({
       <>
         {errorLine}
         {alreadyIn ? (
-          <Button className="h-[52px] text-[15px]" fullWidth onPress={() => router.push(continueHref)}>
+          <Button className="h-auto min-h-[52px] py-3 text-center text-[15px] whitespace-normal" fullWidth onPress={() => router.push(continueHref)}>
             <Trans>Open groups</Trans>
             <ArrowRight className="size-4" />
           </Button>
         ) : (
-          <Button className="h-[52px] text-[15px]" fullWidth isDisabled={!initData} isPending={joining} onPress={onJoin}>
+          <Button className="h-auto min-h-[52px] py-3 text-center text-[15px] whitespace-normal" fullWidth isDisabled={!initData} isPending={joining} onPress={onJoin}>
             <Trans>Join {name}</Trans>
             <ArrowRight className="size-4" />
           </Button>
@@ -416,7 +420,7 @@ function InviteActions({
     <>
       {errorLine}
       <a
-        className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-[52px] text-[15px] whitespace-normal lg:hidden")}
+        className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-auto min-h-[52px] py-3 text-[15px] text-center whitespace-normal lg:hidden")}
         href={links.app}
       >
         {alreadyIn ? <Trans>Open in Btr.me</Trans> : <Trans>Join {name} in Btr.me</Trans>}
@@ -531,7 +535,7 @@ function InvalidInvite({
         </StatusNote>
         {embed ? null : (
           <div className="flex flex-col gap-2">
-            <a className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-[52px] text-[15px] lg:hidden")} href={links.app}>
+            <a className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-auto min-h-[52px] py-3 text-[15px] text-center lg:hidden")} href={links.app}>
               <Trans>Open Btr.me</Trans>
             </a>
             <NoAppYet className="lg:hidden" download={links.download} />
