@@ -97,6 +97,7 @@
   "devDependencies": {
     "@lingui/cli": "^6",
     "@lingui/swc-plugin": "6.1.0",
+    "@tailwindcss/typography": "^0.5.20",
     "@types/node": "26",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",

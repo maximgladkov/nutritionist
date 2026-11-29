@@ -131,11 +131,11 @@ msgstr ""
 msgid "1 photo"
 msgstr ""
 
-#: app/_components/home-page.tsx:296
+#: app/_components/home-page.tsx:307
 msgid "130 g protein"
 msgstr ""
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:312
 msgid "7-day streak"
 msgstr ""
 
@@ -173,7 +173,7 @@ msgstr ""
 msgid "Add to favorites"
 msgstr ""
 
-#: app/_components/home-page.tsx:290
+#: app/_components/home-page.tsx:301
 msgid "Added in two taps"
 msgstr ""
 
@@ -742,7 +742,7 @@ msgstr ""
 msgid "Get Btr.me, it’s free"
 msgstr ""
 
-#: app/_components/home-page.tsx:224
+#: app/_components/home-page.tsx:235
 #: app/_components/share-chrome.tsx:82
 msgid "Get it on"
 msgstr ""
@@ -875,6 +875,10 @@ msgstr ""
 msgid "Leave group"
 msgstr ""
 
+#: app/_components/home-page.tsx:199
+msgid "Legal"
+msgstr ""
+
 #: app/_components/settings-forms.tsx:727
 msgid "Link"
 msgstr ""
@@ -916,7 +920,7 @@ msgstr ""
 msgid "Lunch"
 msgstr ""
 
-#: app/_components/home-page.tsx:287
+#: app/_components/home-page.tsx:298
 msgid "Lunch · 466 kcal"
 msgstr ""
 
@@ -984,7 +988,7 @@ msgstr ""
 msgid "Navigation"
 msgstr ""
 
-#: app/_components/app-shell.tsx:78
+#: app/_components/app-shell.tsx:85
 msgid "New chat"
 msgstr ""
 
@@ -1170,6 +1174,10 @@ msgstr ""
 
 #: app/_components/groups-app.tsx:707
 msgid "Post notice"
+msgstr ""
+
+#: app/_components/home-page.tsx:201
+msgid "Privacy"
 msgstr ""
 
 #: app/_components/home-page.tsx:167
@@ -1462,7 +1470,7 @@ msgstr ""
 msgid "Star foods you eat often so they show up here."
 msgstr ""
 
-#: app/_components/app-shell.tsx:69
+#: app/_components/app-shell.tsx:76
 msgid "Start a new chat"
 msgstr ""
 
@@ -1474,6 +1482,10 @@ msgstr ""
 #: app/_components/mini-app-tab-bar.tsx:154
 #: app/summary/page.tsx:15
 msgid "Summary"
+msgstr ""
+
+#: app/_components/home-page.tsx:207
+msgid "Support"
 msgstr ""
 
 #: app/_components/home-page.tsx:20
@@ -1498,6 +1510,10 @@ msgstr ""
 
 #: app/_components/groups-app.tsx:359
 msgid "Telegram opens the Mini App. The web link works in a browser."
+msgstr ""
+
+#: app/_components/home-page.tsx:204
+msgid "Terms"
 msgstr ""
 
 #: app/actions/settings.ts:283
@@ -1634,7 +1650,7 @@ msgstr ""
 msgid "Used tool: "
 msgstr ""
 
-#: app/_components/home-page.tsx:260
+#: app/_components/home-page.tsx:271
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr ""
 

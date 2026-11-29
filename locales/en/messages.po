@@ -131,11 +131,11 @@ msgstr "<0>Set daily goals</0> to track them as you eat."
 msgid "1 photo"
 msgstr "1 photo"
 
-#: app/_components/home-page.tsx:296
+#: app/_components/home-page.tsx:307
 msgid "130 g protein"
 msgstr "130 g protein"
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:312
 msgid "7-day streak"
 msgstr "7-day streak"
 
@@ -173,7 +173,7 @@ msgstr "Add to"
 msgid "Add to favorites"
 msgstr "Add to favorites"
 
-#: app/_components/home-page.tsx:290
+#: app/_components/home-page.tsx:301
 msgid "Added in two taps"
 msgstr "Added in two taps"
 
@@ -742,7 +742,7 @@ msgstr "Generate a code"
 msgid "Get Btr.me, it’s free"
 msgstr "Get Btr.me, it’s free"
 
-#: app/_components/home-page.tsx:224
+#: app/_components/home-page.tsx:235
 #: app/_components/share-chrome.tsx:82
 msgid "Get it on"
 msgstr "Get it on"
@@ -875,6 +875,10 @@ msgstr "Language saved."
 msgid "Leave group"
 msgstr "Leave group"
 
+#: app/_components/home-page.tsx:199
+msgid "Legal"
+msgstr "Legal"
+
 #: app/_components/settings-forms.tsx:727
 msgid "Link"
 msgstr "Link"
@@ -916,7 +920,7 @@ msgstr "Log meals like this in seconds"
 msgid "Lunch"
 msgstr "Lunch"
 
-#: app/_components/home-page.tsx:287
+#: app/_components/home-page.tsx:298
 msgid "Lunch · 466 kcal"
 msgstr "Lunch · 466 kcal"
 
@@ -984,7 +988,7 @@ msgstr "Name"
 msgid "Navigation"
 msgstr "Navigation"
 
-#: app/_components/app-shell.tsx:78
+#: app/_components/app-shell.tsx:85
 msgid "New chat"
 msgstr "New chat"
 
@@ -1171,6 +1175,10 @@ msgstr "Pinned"
 #: app/_components/groups-app.tsx:707
 msgid "Post notice"
 msgstr "Post notice"
+
+#: app/_components/home-page.tsx:201
+msgid "Privacy"
+msgstr "Privacy"
 
 #: app/_components/home-page.tsx:167
 msgid "Pro plans for 10, 30 or 100 clients, from $29.99 a month"
@@ -1462,7 +1470,7 @@ msgstr "Someone shared a snack with you"
 msgid "Star foods you eat often so they show up here."
 msgstr "Star foods you eat often so they show up here."
 
-#: app/_components/app-shell.tsx:69
+#: app/_components/app-shell.tsx:76
 msgid "Start a new chat"
 msgstr "Start a new chat"
 
@@ -1475,6 +1483,10 @@ msgstr "Stop"
 #: app/summary/page.tsx:15
 msgid "Summary"
 msgstr "Summary"
+
+#: app/_components/home-page.tsx:207
+msgid "Support"
+msgstr "Support"
 
 #: app/_components/home-page.tsx:20
 msgid "Take a photo, scan a barcode, type or say what you ate. Btr.me finds the food and the portion."
@@ -1499,6 +1511,10 @@ msgstr "Telegram login expired. Close and open the summary again."
 #: app/_components/groups-app.tsx:359
 msgid "Telegram opens the Mini App. The web link works in a browser."
 msgstr "Telegram opens the Mini App. The web link works in a browser."
+
+#: app/_components/home-page.tsx:204
+msgid "Terms"
+msgstr "Terms"
 
 #: app/actions/settings.ts:283
 msgid "That code expired."
@@ -1634,7 +1650,7 @@ msgstr "Unpin notice"
 msgid "Used tool: "
 msgstr "Used tool: "
 
-#: app/_components/home-page.tsx:260
+#: app/_components/home-page.tsx:271
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 

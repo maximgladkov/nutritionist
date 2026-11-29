@@ -99,9 +99,9 @@ export function HomePage({ download, qr, year }: { readonly download: string; re
                 <Trans>Get Btr.me, it’s free</Trans>
               </a>
               <AppStoreBadge download={download} />
-              <span className="bg-surface shadow-surface hidden items-center gap-2.5 rounded-[14px] py-1.5 pr-3 pl-1.5 lg:flex">
-                <QrCode className="size-10 rounded-lg p-1" label={i18n._(msg`QR code to get the app`)} qr={qr} />
-                <span className="text-muted text-xs/[15px] font-bold">
+              <span className="bg-surface shadow-surface hidden items-center gap-3.5 rounded-[18px] py-2 pr-4 pl-2 lg:flex">
+                <QrCode className="size-[104px] rounded-xl p-2" label={i18n._(msg`QR code to get the app`)} qr={qr} />
+                <span className="text-muted text-sm/[18px] font-bold">
                   <Trans>
                     Scan with
                     <br />
@@ -196,6 +196,17 @@ export function HomePage({ download, qr, year }: { readonly download: string; re
       <footer className="border-separator border-t">
         <div className="text-muted mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 px-4 pt-5 pb-6 text-[13px] lg:flex-row lg:px-24">
           <span>© {year} Btr.me</span>
+          <nav aria-label={i18n._(msg`Legal`)} className="flex gap-5 font-bold">
+            <a className="hover:text-foreground" href="/privacy">
+              <Trans>Privacy</Trans>
+            </a>
+            <a className="hover:text-foreground" href="/terms">
+              <Trans>Terms</Trans>
+            </a>
+            <a className="hover:text-foreground" href="/support">
+              <Trans>Support</Trans>
+            </a>
+          </nav>
           <ShareLocaleSelect />
         </div>
       </footer>
