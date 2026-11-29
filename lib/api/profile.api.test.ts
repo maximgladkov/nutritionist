@@ -270,4 +270,14 @@ describe("joining two accounts", () => {
     assert.equal(merged.avatarUrl, `/api/v1/uploads/${uploadId}/content`);
     assert.equal(await open(survivor, uploadId), 200);
   });
+
+  it("removes the account's uploads from storage when it is deleted", async () => {
+    const gone = await signIn("gone@example.com");
+    await setPhoto(gone);
+    await uploadPng(gone.accessToken);
+    const before = storedBlobCount();
+    assert.equal((await api("DELETE", "/me", { token: gone.accessToken })).status, 204);
+    assert.equal(storedBlobCount(), before - 2);
+    assert.equal(await prisma.userAttachment.count({ where: { userId: gone.userId } }), 0);
+  });
 });

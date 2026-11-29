@@ -257,4 +257,12 @@ describe("Oura", () => {
     assert.equal(day.body.oura, null);
     assert.deepEqual(day.body.activity, { activeKcal: 520, steps: 9100 }, "steps and burn already counted stay");
   });
+
+  it("revokes the Oura token when the account is deleted", async () => {
+    await connect();
+    const token = [...oura.liveAccess].at(-1);
+    assert.equal((await api("DELETE", "/me", { token: session.accessToken })).status, 204);
+    assert.ok(oura.revoked.includes(token ?? ""), "token revoked");
+    assert.equal(await prisma.ouraConnection.count(), 0);
+  });
 });

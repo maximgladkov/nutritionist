@@ -25,6 +25,7 @@ import { birthDateSchema, genderSchema, heightSchema } from "../schemas.ts";
 import { issueTokens } from "../tokens.ts";
 import { ApiError } from "../errors.ts";
 import { apiDeps } from "../deps.ts";
+import { openSecret } from "../../secret-box.ts";
 import { assistantSettingsSchema } from "../../assistant/settings.ts";
 
 // Known preferences and their allowed values; anything else is rejected, so stored preferences
@@ -361,8 +362,32 @@ export const meRoutes: RouteDefinition[] = [
   },
   {
     async handler({ user }) {
+      // Gathers what lives outside the database first: the user's uploads, the covers of groups
+      // they own, and the Oura grant.
+      const [attachments, groups, oura] = await Promise.all([
+        prisma.userAttachment.findMany({ select: { blobUrl: true }, where: { userId: user.id } }),
+        prisma.group.findMany({ select: { imageUrl: true }, where: { ownerId: user.id } }),
+        prisma.ouraConnection.findUnique({ select: { accessToken: true }, where: { userId: user.id } }),
+      ]);
+      if (oura?.accessToken) {
+        await apiDeps()
+          .oura.revoke(openSecret(oura.accessToken))
+          .catch((error: unknown) => console.warn("api: Oura token not revoked", error));
+      }
       // Cascades to meals, goals, groups the user owns, tokens and identities.
-      await prisma.user.delete({ where: { id: user.id } });
+      // Uploads only lose their owner when a user goes, so they are deleted here.
+      await prisma.$transaction([
+        prisma.userAttachment.deleteMany({ where: { userId: user.id } }),
+        prisma.user.delete({ where: { id: user.id } }),
+      ]);
+      const urls = [...attachments.map((row) => row.blobUrl), ...groups.map((row) => row.imageUrl)].filter(Boolean);
+      await Promise.all(
+        urls.map((url) =>
+          apiDeps()
+            .blobs.remove(url)
+            .catch((error: unknown) => console.warn("api: blob not removed", error))
+        )
+      );
       return noContent();
     },
     method: "DELETE",
