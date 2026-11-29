@@ -194,16 +194,34 @@ export function appendAppLanguageReminder(prompt: LanguageModelV4Prompt): Langua
 // copied the meal cards earlier in a chat.
 export const MEAL_CARD_TOOL = "suggest_meal";
 
-export function withoutMealCards(params: LanguageModelV4CallOptions): LanguageModelV4CallOptions {
+// Every tool is sent with every call, about 8k tokens of the prompt, so the app gets only those it
+// can use. Never there: Telegram's chat search (the app has search_past_chats), the name search
+// find_foods replaces, and eve's task tools, since no tool here runs as a task. With a photo or a
+// typed barcode: the meal card for a menu dish, and reading or saving a packaged food.
+const NOT_IN_APP: readonly string[] = ["search_conversation", "search_products", "eve__task_wait", "eve__task_cancel"];
+const WITH_A_PHOTO: readonly string[] = [MEAL_CARD_TOOL, "lookup_product", "save_product"];
+const BARCODE = /\b\d{8,14}\b/u;
+
+export function appTools(params: LanguageModelV4CallOptions): LanguageModelV4CallOptions {
   const tools = params.tools;
-  if (!tools?.some((tool) => tool.name === MEAL_CARD_TOOL) || !isInApp(params.prompt)) {
+  if (!tools || !isInApp(params.prompt)) {
     return params;
   }
   const photo = params.prompt.some((message) => message.role === "user" && message.content.some((part) => part.type === "file"));
-  if (photo) {
-    return params;
-  }
-  return { ...params, tools: tools.filter((tool) => tool.name !== MEAL_CARD_TOOL) };
+  const barcode = BARCODE.test(lastUserText(params.prompt));
+  const kept = tools.filter(
+    (tool) => !NOT_IN_APP.includes(tool.name) && (photo || !WITH_A_PHOTO.includes(tool.name) || (barcode && tool.name === "lookup_product")),
+  );
+  return kept.length === tools.length ? params : { ...params, prompt: withoutTaskGuide(params.prompt), tools: kept };
+}
+
+// eve explains its task tools in the system prompt; without them the explanation is only length.
+const TASK_GUIDE = /\n+Tasks\n(?:- [^\n]*(?:\n|$))+/u;
+
+function withoutTaskGuide(prompt: LanguageModelV4Prompt): LanguageModelV4Prompt {
+  return prompt.map((message) =>
+    message.role === "system" && TASK_GUIDE.test(message.content) ? { ...message, content: message.content.replace(TASK_GUIDE, "\n") } : message,
+  );
 }
 
 function isInApp(prompt: LanguageModelV4Prompt): boolean {
@@ -279,7 +297,7 @@ export function createRequireWriteToolsMiddleware(options?: {
         const plan = resolveCategories(params.prompt, classify, classified);
         plan.catch(() => undefined);
         pending.set(prompt, plan);
-        return withoutMealCards({ ...params, prompt });
+        return appTools({ ...params, prompt });
       }
       const resolved = await resolveCategories(params.prompt, classify, classified);
       const prompt = appendAppLanguageReminder(
@@ -287,9 +305,9 @@ export function createRequireWriteToolsMiddleware(options?: {
       );
       const policy = writeToolPolicy({ categories: resolved.categories, params: { ...params, prompt } });
       if (!policy.shouldRequire) {
-        return withoutMealCards({ ...params, prompt });
+        return appTools({ ...params, prompt });
       }
-      return withoutMealCards({ ...params, prompt, toolChoice: { type: "required" } });
+      return appTools({ ...params, prompt, toolChoice: { type: "required" } });
     },
     async wrapGenerate({ doGenerate, params: given, model }) {
       const waiting = pending.get(given.prompt);

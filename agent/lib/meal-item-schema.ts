@@ -1,23 +1,19 @@
 import { z } from "zod";
 
-export const nutrimentsInputSchema = z.object({
-  energyKcal100g: z.number().optional(),
-  proteins100g: z.number().optional(),
-  carbohydrates100g: z.number().optional(),
-  sugars100g: z.number().optional(),
-  fat100g: z.number().optional(),
-  saturatedFat100g: z.number().optional(),
-  fiber100g: z.number().optional(),
-  salt100g: z.number().optional(),
-  energyKcal100ml: z.number().optional(),
-  proteins100ml: z.number().optional(),
-  carbohydrates100ml: z.number().optional(),
-  sugars100ml: z.number().optional(),
-  fat100ml: z.number().optional(),
-  saturatedFat100ml: z.number().optional(),
-  fiber100ml: z.number().optional(),
-  salt100ml: z.number().optional(),
-});
+// Per 100 g. Written out in every food tool's schema, so only the per-100 g names are listed: a drink's
+// values can go under them too, and the per-100 ml ones that food searches return are still taken.
+export const nutrimentsInputSchema = z
+  .object({
+    energyKcal100g: z.number().optional(),
+    proteins100g: z.number().optional(),
+    carbohydrates100g: z.number().optional(),
+    sugars100g: z.number().optional(),
+    fat100g: z.number().optional(),
+    saturatedFat100g: z.number().optional(),
+    fiber100g: z.number().optional(),
+    salt100g: z.number().optional(),
+  })
+  .catchall(z.number());
 
 export const mealItemInputSchema = z
   .object({

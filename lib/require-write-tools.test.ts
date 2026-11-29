@@ -15,7 +15,7 @@ import {
   lastUserHasMedia,
   shouldRetryRequiredTools,
   toolNamesAfterLastUser,
-  withoutMealCards,
+  appTools,
   writeToolPolicy,
 } from "./require-write-tools.ts";
 import { formatToolCategoriesContext } from "./tool-categories.ts";
@@ -603,31 +603,43 @@ describe("loops", () => {
   });
 });
 
-describe("withoutMealCards", () => {
-  const cardTools: LanguageModelV4CallOptions["tools"] = ["suggest_meal", "suggest_recipe", "add_suggested_meal"].map((name) => ({
+describe("appTools", () => {
+  const all = ["suggest_meal", "suggest_recipe", "add_suggested_meal", "find_foods", "search_products", "search_conversation", "lookup_product", "save_product", "eve__task_wait", "eve__task_cancel"];
+  const cardTools: LanguageModelV4CallOptions["tools"] = all.map((name) => ({
     description: name,
     inputSchema: { type: "object" },
     name,
     type: "function" as const,
   }));
-  const inApp = (withPhoto: boolean): LanguageModelV4Prompt => [{ content: APP_INSTRUCTIONS, role: "system" }, ...userPrompt("Что ты предлагаешь?", withPhoto)];
+  const inApp = (withPhoto: boolean, text = "Что ты предлагаешь?"): LanguageModelV4Prompt => [{ content: APP_INSTRUCTIONS, role: "system" }, ...userPrompt(text, withPhoto)];
   const names = (params: LanguageModelV4CallOptions) => (params.tools ?? []).map((tool) => tool.name);
 
   it("leaves a recipe as the only way to give an idea in the app, but still adds a card said yes to", () => {
-    assert.deepEqual(names(withoutMealCards({ prompt: inApp(false), tools: cardTools })), ["suggest_recipe", "add_suggested_meal"]);
+    assert.deepEqual(names(appTools({ prompt: inApp(false), tools: cardTools })), ["suggest_recipe", "add_suggested_meal", "find_foods"]);
   });
 
-  it("keeps the meal card for a dish picked from a menu photo", () => {
-    assert.deepEqual(names(withoutMealCards({ prompt: inApp(true), tools: cardTools })), ["suggest_meal", "suggest_recipe", "add_suggested_meal"]);
+  it("keeps the meal card and the packaged-food tools for a photo, a menu or a pack", () => {
+    assert.deepEqual(names(appTools({ prompt: inApp(true), tools: cardTools })), ["suggest_meal", "suggest_recipe", "add_suggested_meal", "find_foods", "lookup_product", "save_product"]);
+  });
+
+  it("looks up a barcode typed in", () => {
+    assert.ok(names(appTools({ prompt: inApp(false, "что это 4006381333931?"), tools: cardTools })).includes("lookup_product"));
+  });
+
+  it("drops eve's guide to the task tools it drops", () => {
+    const guide = "Be warm.\n\n\nTasks\n- A call that returns a task keeps working.\n- Call eve__task_wait to wait.\n# Next\nMore.";
+    const prompt: LanguageModelV4Prompt = [{ content: `${APP_INSTRUCTIONS}\n${guide}`, role: "system" }, ...userPrompt("hi")];
+    const system = appTools({ prompt, tools: cardTools }).prompt[0] as { content: string };
+    assert.ok(!system.content.includes("eve__task_wait") && system.content.includes("Be warm.") && system.content.includes("# Next\nMore."));
   });
 
   it("changes nothing outside the app", () => {
-    assert.deepEqual(names(withoutMealCards({ prompt: userPrompt("what should I eat?"), tools: cardTools })), ["suggest_meal", "suggest_recipe", "add_suggested_meal"]);
+    assert.deepEqual(names(appTools({ prompt: userPrompt("what should I eat?"), tools: cardTools })), all);
   });
 
   it("is applied to every model call in the app", async () => {
     const middleware = createRequireWriteToolsMiddleware();
     const transformed = await middleware.transformParams?.({ model: {} as LanguageModelV4, params: { prompt: inApp(false), tools: cardTools }, type: "stream" });
-    assert.deepEqual(names(transformed!), ["suggest_recipe", "add_suggested_meal"]);
+    assert.deepEqual(names(transformed!), ["suggest_recipe", "add_suggested_meal", "find_foods"]);
   });
 });
