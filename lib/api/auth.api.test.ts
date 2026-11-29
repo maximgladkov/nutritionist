@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { prisma } from "../prisma.ts";
 import { getUserFromRequest } from "../session.ts";
+import { setApiDeps } from "./deps.ts";
 import { hashReviewPassword } from "./review-accounts.ts";
+import { REFRESH_REUSE_GRACE_SECONDS } from "./tokens.ts";
 import { api, closeDatabase, emails, installFakes, resetDatabase, signIn } from "./test/harness.ts";
 
 before(async () => {
@@ -10,6 +12,13 @@ before(async () => {
   await resetDatabase();
 });
 after(closeDatabase);
+
+// Moves the API's clock forward; it never goes back, so later tests just run a little "later".
+let clockOffsetMs = 0;
+function advanceClock(ms: number): void {
+  clockOffsetMs += ms;
+  setApiDeps({ now: () => new Date(Date.now() + clockOffsetMs) });
+}
 
 describe("email code sign-in", () => {
   it("creates an account and returns tokens plus the profile", async () => {
@@ -184,17 +193,63 @@ describe("tokens", () => {
     assert.equal(garbage.status, 401);
   });
 
-  it("rotates refresh tokens and revokes every session when an old one is reused", async () => {
+  it("rotates refresh tokens and revokes every session when an old one is reused after the grace window", async () => {
     const session = await signIn("rotate@example.com");
     const refreshed = await api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } });
     assert.equal(refreshed.status, 200);
     assert.notEqual(refreshed.body.refreshToken, session.refreshToken);
     assert.equal((await api("GET", "/me", { token: refreshed.body.accessToken })).status, 200);
 
+    advanceClock((REFRESH_REUSE_GRACE_SECONDS + 1) * 1000);
     const reused = await api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } });
     assert.equal(reused.status, 401, "a rotated token cannot be used again");
     const afterReuse = await api("POST", "/auth/refresh", { body: { refreshToken: refreshed.body.refreshToken } });
     assert.equal(afterReuse.status, 401, "reuse revokes the newer token too");
+  });
+
+  it("gives a just-rotated token a fresh pair inside the grace window and keeps its successor", async () => {
+    const session = await signIn("grace@example.com");
+    const first = await api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } });
+    assert.equal(first.status, 200);
+
+    advanceClock(30_000);
+    const again = await api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } });
+    assert.equal(again.status, 200, "a reuse within the window is not treated as theft");
+    assert.notEqual(again.body.refreshToken, first.body.refreshToken);
+    assert.equal((await api("GET", "/me", { token: again.body.accessToken })).status, 200);
+
+    const fromFirst = await api("POST", "/auth/refresh", { body: { refreshToken: first.body.refreshToken } });
+    assert.equal(fromFirst.status, 200, "the first successor still works");
+    const fromAgain = await api("POST", "/auth/refresh", { body: { refreshToken: again.body.refreshToken } });
+    assert.equal(fromAgain.status, 200, "so does the pair the reuse got");
+  });
+
+  it("gives both of two concurrent refreshes with one token a pair", async () => {
+    const session = await signIn("concurrent@example.com");
+    const [a, b] = await Promise.all([
+      api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } }),
+      api("POST", "/auth/refresh", { body: { refreshToken: session.refreshToken } }),
+    ]);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: a.body.refreshToken } })).status, 200);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: b.body.refreshToken } })).status, 200);
+  });
+
+  it("gives no grace to a logged-out token or one revoked by a reuse alarm", async () => {
+    const loggedOut = await signIn("grace-logout@example.com");
+    assert.equal((await api("POST", "/auth/logout", { body: { refreshToken: loggedOut.refreshToken } })).status, 204);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: loggedOut.refreshToken } })).status, 401);
+
+    const stolen = await signIn("grace-alarm@example.com");
+    const other = await signIn("grace-alarm@example.com");
+    const rotated = await api("POST", "/auth/refresh", { body: { refreshToken: stolen.refreshToken } });
+    assert.equal(rotated.status, 200);
+    advanceClock((REFRESH_REUSE_GRACE_SECONDS + 1) * 1000);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: stolen.refreshToken } })).status, 401);
+    // The alarm just revoked `other`; presenting it right away must not get grace.
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: other.refreshToken } })).status, 401);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: rotated.body.refreshToken } })).status, 401);
   });
 
   it("logs out by revoking the refresh token", async () => {
