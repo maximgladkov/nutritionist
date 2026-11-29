@@ -179,14 +179,15 @@ describe("shouldRetryRequiredTools", () => {
     );
   });
 
-  it("retries when the only tool is outside the allowlist", () => {
+  // Asking again would throw away the look-up and write it all again; the next step still requires one.
+  it("does not retry once it called any tool", () => {
     assert.equal(
       shouldRetryRequiredTools({
         remainingAllowlist: ["log_meal"],
         shouldRequire: true,
-        toolNames: ["bash"],
+        toolNames: ["find_foods"],
       }),
-      true,
+      false,
     );
   });
 });
@@ -342,6 +343,72 @@ describe("createRequireWriteToolsMiddleware", () => {
     assert.deepEqual(collected, parts);
   });
 
+  it("lets a forced step through once it calls a tool, before it ends", async () => {
+    const middleware = createRequireWriteToolsMiddleware();
+    let release: () => void = () => undefined;
+    const later = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tagged = await middleware.transformParams?.({
+      model: {} as LanguageModelV4,
+      params: params(taggedPrompt(["meal"])),
+      type: "stream",
+    });
+    const result = await middleware.wrapStream?.({
+      doGenerate: async () => {
+        throw new Error("unused");
+      },
+      doStream: async () => ({
+        stream: new ReadableStream<LanguageModelV4StreamPart>({
+          async start(controller) {
+            controller.enqueue({ input: "{}", toolCallId: "call_1", toolName: "find_foods", type: "tool-call" });
+            await later;
+            controller.enqueue({ finishReason: { raw: "tool-calls", unified: "tool-calls" }, type: "finish", usage });
+            controller.close();
+          },
+        }),
+      }),
+      model: {
+        doStream: async () => {
+          throw new Error("asked again");
+        },
+      } as unknown as LanguageModelV4,
+      params: tagged ?? params(taggedPrompt(["meal"])),
+    });
+    assert.ok(result);
+    const reader = result.stream.getReader();
+    assert.equal((await reader.read()).value?.type, "tool-call");
+    release();
+    assert.equal((await reader.read()).value?.type, "finish");
+  });
+
+  it("asks a forced step again when it only wrote words", async () => {
+    const middleware = createRequireWriteToolsMiddleware();
+    const asked: string[] = [];
+    const tagged = await middleware.transformParams?.({
+      model: {} as LanguageModelV4,
+      params: params(taggedPrompt(["meal"])),
+      type: "stream",
+    });
+    const result = await middleware.wrapStream?.({
+      doGenerate: async () => {
+        throw new Error("unused");
+      },
+      doStream: async () => ({ stream: readableOf([{ delta: "Logged!", id: "t", type: "text-delta" }]) }),
+      model: {
+        doStream: async (options: LanguageModelV4CallOptions) => {
+          asked.push(String(options.toolChoice?.type));
+          return { stream: readableOf([{ input: "{}", toolCallId: "call_1", toolName: "log_meal", type: "tool-call" }]) };
+        },
+      } as unknown as LanguageModelV4,
+      params: tagged ?? params(taggedPrompt(["meal"])),
+    });
+    assert.ok(result);
+    const reader = result.stream.getReader();
+    assert.equal((await reader.read()).value?.type, "tool-call");
+    assert.deepEqual(asked, ["required"]);
+  });
+
   it("does not buffer a stream when tools are not required", async () => {
     const middleware = createRequireWriteToolsMiddleware();
     const parts: LanguageModelV4StreamPart[] = [
@@ -468,6 +535,12 @@ describe("in the app, sorting alongside the answer", () => {
     const { log, parts } = await run({ answer: [text("Logged!")], categories: "meal", classifyMs: 30 });
     assert.deepEqual(log, ["again required"]);
     assert.deepEqual(parts, [call("log_meal")]);
+  });
+
+  it("doesn't ask again when it looks something up first", async () => {
+    const { log, parts } = await run({ answer: [call("find_foods")], categories: "meal", classifyMs: 0, partMs: 60 });
+    assert.deepEqual(parts, [call("find_foods")]);
+    assert.deepEqual(log, []);
   });
 
   it("goes on at once when it's already doing something", async () => {

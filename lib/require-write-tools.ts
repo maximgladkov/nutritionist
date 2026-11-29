@@ -214,7 +214,9 @@ export function shouldRetryRequiredTools(input: {
   if (!input.shouldRequire || input.remainingAllowlist.length === 0) {
     return false;
   }
-  return !input.toolNames.some((name) => input.remainingAllowlist.includes(name));
+  // Any tool call is progress: asking again would throw it away and write it all over, and the next
+  // step is still required to call one.
+  return input.toolNames.length === 0;
 }
 
 export function createRequireWriteToolsMiddleware(options?: {
@@ -271,16 +273,10 @@ export function createRequireWriteToolsMiddleware(options?: {
       if (!policy.shouldRequire) {
         return doStream();
       }
-      const first = await doStream();
-      const parts = await collectStreamParts(first.stream);
-      if (
-        !shouldRetryRequiredTools({
-          remainingAllowlist: policy.remainingAllowlist,
-          shouldRequire: policy.shouldRequire,
-          toolNames: toolNamesFromStreamParts(parts),
-        })
-      ) {
-        return replayStreamResult(first, parts);
+      // Held only until it calls a tool, which is nearly always the first thing it does.
+      const first = await holdUntilToolCall(await doStream());
+      if (first.called || first.failed) {
+        return first.result;
       }
       return model.doStream({ ...params, toolChoice: { type: "required" } });
     },
@@ -333,7 +329,8 @@ async function streamAlongside(input: {
   const params = plan ? withPlan(input.params, plan) : input.params;
   const policy = policyFromParams(params);
   if (plan && policy.shouldRequire) {
-    await readingAhead;
+    // Until it either calls a tool, which is doing something, or ends having only written.
+    await Promise.race([readingAhead, acting]);
     if (failure === undefined && shouldRetryRequiredTools({ ...policy, toolNames: toolNamesFromStreamParts(held) })) {
       return input.model.doStream({ ...params, toolChoice: { type: "required" } });
     }
@@ -428,38 +425,60 @@ async function resolveCategories(
   return next;
 }
 
-async function collectStreamParts(
-  stream: ReadableStream<LanguageModelV4StreamPart>,
-): Promise<LanguageModelV4StreamPart[]> {
-  const parts: LanguageModelV4StreamPart[] = [];
-  const reader = stream.getReader();
+// Reads a stream until its first tool call or its end, then gives back the same stream.
+async function holdUntilToolCall(
+  first: LanguageModelV4StreamResult,
+): Promise<{ called: boolean; failed: boolean; result: LanguageModelV4StreamResult }> {
+  const reader = first.stream.getReader();
+  const held: LanguageModelV4StreamPart[] = [];
+  let ended = false;
+  let failure: unknown;
   try {
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read();
       if (done) {
+        ended = true;
         break;
       }
-      parts.push(value);
+      held.push(value);
+      if (value.type === "tool-call") break;
     }
-  } finally {
-    reader.releaseLock();
+  } catch (error) {
+    failure = error;
   }
-  return parts;
-}
-
-function replayStreamResult(
-  first: LanguageModelV4StreamResult,
-  parts: readonly LanguageModelV4StreamPart[],
-): LanguageModelV4StreamResult {
+  const called = held.some((part) => part.type === "tool-call");
+  const failed = failure !== undefined;
+  if (!called && !failed) {
+    // Asked again: this one is thrown away.
+    reader.releaseLock();
+    return { called, failed, result: first };
+  }
   return {
-    ...first,
-    stream: new ReadableStream({
-      start(controller) {
-        for (const part of parts) {
-          controller.enqueue(part);
-        }
-        controller.close();
-      },
-    }),
+    called,
+    failed,
+    result: {
+      ...first,
+      stream: new ReadableStream({
+        async pull(controller) {
+          const part = held.shift();
+          if (part !== undefined) {
+            controller.enqueue(part);
+            return;
+          }
+          if (failed) {
+            controller.error(failure);
+            return;
+          }
+          if (ended) {
+            controller.close();
+            return;
+          }
+          const { done, value } = await reader.read();
+          if (done) controller.close();
+          else controller.enqueue(value);
+        },
+        cancel: (reason) => reader.cancel(reason),
+      }),
+    },
   };
 }

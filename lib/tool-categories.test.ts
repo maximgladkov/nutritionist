@@ -65,6 +65,18 @@ describe("remainingWriteCategories", () => {
     );
   });
 
+  // The app's own food tools: what an idea, a recipe or a food search in the app does instead.
+  it("clears meal after the app's food tools", () => {
+    for (const tool of ["find_foods", "add_suggested_meal", "save_suggested_recipe"]) {
+      assert.deepEqual(remainingWriteCategories({ categories: ["meal"], toolNames: [tool] }), [], tool);
+    }
+  });
+
+  it("clears every write once they said yes to a card", () => {
+    assert.deepEqual(remainingWriteCategories({ categories: ["memory"], toolNames: ["save_suggested_recipe"] }), []);
+    assert.deepEqual(remainingWriteCategories({ categories: ["meal", "goals"], toolNames: ["add_suggested_meal"] }), []);
+  });
+
   it("keeps meal_delete required after a meal log", () => {
     assert.deepEqual(
       remainingWriteCategories({
