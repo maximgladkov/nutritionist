@@ -90,10 +90,9 @@ export function installFakes(): void {
         blobs.set(url, { bytes, contentType });
         return { pathname, url };
       },
-      async putPublic(pathname, bytes, contentType) {
-        const url = `https://public.blob.test/${pathname}`;
-        blobs.set(url, { bytes, contentType });
-        return { pathname, url };
+      // Production's store is private and refuses public blobs; so does this one.
+      async putPublic() {
+        throw new Error("Vercel Blob: Cannot use public access on a private store. The store is configured with private access.");
       },
       async read(url) {
         const entry = blobs.get(url);

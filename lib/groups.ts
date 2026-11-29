@@ -1,6 +1,6 @@
 import type { GroupInvite, Prisma } from "../generated/prisma/client";
 import { groupInviteLinks } from "./app-url.ts";
-import { discardGroupCover, uploadGroupCover } from "./group-images.ts";
+import { discardGroupCover, groupImageUrl, uploadGroupCover } from "./group-images.ts";
 import {
   GroupError,
   GroupFullError,
@@ -176,7 +176,7 @@ export async function listGroupsForUser(userId: string): Promise<GroupListItem[]
   return memberships.map((row) => ({
     description: row.group.description,
     id: row.group.id,
-    imageUrl: row.group.imageUrl,
+    imageUrl: groupImageUrl(row.group),
     memberCount: row.role === "member" && !row.group.membersVisible ? null : row.group._count.members,
     membersVisible: row.group.membersVisible,
     shares: row.group.shares,
@@ -261,7 +261,7 @@ export async function getGroupInvitePreview(tokenOrCode: string): Promise<GroupI
   const { group, personal } = resolved;
   return {
     description: group.description,
-    imageUrl: group.imageUrl,
+    imageUrl: groupImageUrl(group),
     locale: resolveLocale(group.locale),
     memberCount: group.membersVisible ? group._count.members : null,
     membersVisible: group.membersVisible,
@@ -331,7 +331,7 @@ export async function createGroup(input: {
     return {
       description: group.description,
       id: group.id,
-      imageUrl: group.imageUrl,
+      imageUrl: groupImageUrl(group),
       memberCount: 1,
       membersVisible: group.membersVisible,
       shares: group.shares,
@@ -352,7 +352,7 @@ export async function createGroup(input: {
     return {
       description: updated.description,
       id: updated.id,
-      imageUrl: updated.imageUrl,
+      imageUrl: groupImageUrl(updated),
       memberCount: 1,
       membersVisible: updated.membersVisible,
       shares: updated.shares,
@@ -614,7 +614,7 @@ export async function getOwnedGroupDetail(input: {
   return {
     description: group.description,
     id: group.id,
-    imageUrl: group.imageUrl,
+    imageUrl: groupImageUrl(group),
     inviteToken: group.inviteToken,
     joinCode: group.joinCode,
     members: group.members
@@ -671,7 +671,7 @@ export async function getJoinedGroupDetail(input: {
   return {
     description: member.group.description,
     id: member.group.id,
-    imageUrl: member.group.imageUrl,
+    imageUrl: groupImageUrl(member.group),
     memberCount: member.group.membersVisible ? member.group._count.members : null,
     members:
       members?.map((row) => ({
