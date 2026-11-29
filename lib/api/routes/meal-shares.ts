@@ -11,14 +11,12 @@ import { API_PREFIX, type RouteDefinition } from "../router.ts";
 import { mealLabelSchema, ymdSchema } from "../schemas.ts";
 import { mealWithPhotos } from "../views.ts";
 import { userCountry } from "../foods.ts";
+import { apiDeps } from "../deps.ts";
 import { assertNotFuture } from "./meals.ts";
 
 // Sharing a meal: the sharer gets a link to send to anyone; the person who opens it sees the foods
 // and can add them to one of their own meals. The link carries a copy of the foods as they were, so
 // later edits to the original meal don't change what was sent.
-
-// Where the app opens a share; the page behind the link sends people here.
-const APP_LINK = "heroui-native-app://shared-meal";
 
 type SharedItem = {
   amount: number;
@@ -29,14 +27,6 @@ type SharedItem = {
   // The serving the sharer picked, if any, so the person adding it can use it too.
   serving?: { grams: number; label: string } | null;
   unit: "g" | "ml" | "serving";
-};
-
-const LABEL_NAMES: Record<string, string> = {
-  breakfast: "Breakfast",
-  dinner: "Dinner",
-  lunch: "Lunch",
-  other: "Meal",
-  snack: "Snack",
 };
 
 function nutrimentsOf(value: unknown): ProductNutriments {
@@ -59,22 +49,34 @@ function newToken(): string {
   return randomBytes(16).toString("base64url");
 }
 
+function siteBase(origin: string): string {
+  return (process.env.PUBLIC_API_ORIGIN?.trim() || origin).replace(/\/$/, "");
+}
+
+// The web page for a share (app/m/[token]); it has a button into the app.
 function shareUrl(origin: string, token: string): string {
-  const base = (process.env.PUBLIC_API_ORIGIN?.trim() || origin).replace(/\/$/, "");
-  return `${base}${API_PREFIX}/shared/${token}`;
+  return `${siteBase(origin)}/m/${encodeURIComponent(token)}`;
+}
+
+export const shareInclude = {
+  user: { select: { name: true, profile: { select: { locale: true, timezone: true } } } },
+} as const;
+
+export async function findShare(token: string) {
+  return prisma.mealShare.findUnique({ include: shareInclude, where: { token } });
 }
 
 async function requireShare(token: string) {
-  const share = await prisma.mealShare.findUnique({ include: { user: { select: { name: true } } }, where: { token } });
+  const share = await findShare(token);
   if (!share) {
     throw notFound("This shared meal isn't available.");
   }
   return share;
 }
 
-type ShareRow = Awaited<ReturnType<typeof requireShare>>;
+export type ShareRow = NonNullable<Awaited<ReturnType<typeof findShare>>>;
 
-function toShareView(share: ShareRow) {
+export function toShareView(share: ShareRow) {
   const items = sharedItems(share.items).map((item, index) => ({
     amount: item.amount,
     barcode: item.barcode,
@@ -88,6 +90,7 @@ function toShareView(share: ShareRow) {
   }));
   return {
     createdAt: share.createdAt.toISOString(),
+    eatenAt: share.eatenAt?.toISOString() ?? null,
     items,
     label: share.label,
     sharedBy: share.user.name,
@@ -96,65 +99,36 @@ function toShareView(share: ShareRow) {
   };
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-}
-
-// The page a shared link opens in a browser: what was shared, and a button into the app.
-// For people who don't have the app yet: where to get it (APP_DOWNLOAD_URL, e.g. a TestFlight or
-// App Store link), and to come back to this link once it's installed, since installing doesn't
-// carry the meal over. Without a link set, only the advice shows.
-function getTheApp(): string {
-  const download = safeHttpUrl(process.env.APP_DOWNLOAD_URL);
-  const button = download
-    ? `<a href="${escapeHtml(download)}" style="display:block;border:1.5px solid #0d0d0d;color:#0d0d0d;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin-top:12px">Get the app</a>`
-    : "";
-  return `<section style="margin-top:32px;padding-top:24px;border-top:1px solid #e6e0d6">
-<p style="font-weight:700;margin:0">Don’t have Btr.me yet?</p>
-${button}
-<p style="color:#6b645a;font-size:14px;margin:12px 0 0">Install it, then open this link again to add the meal.</p>
-</section>`;
-}
-
-function safeHttpUrl(value: string | undefined): string | null {
-  const trimmed = value?.trim();
-  if (!trimmed) return null;
-  try {
-    const url = new URL(trimmed);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
-  } catch {
-    return null;
+// The meal's photos as they were when it was shared, minus any removed since; photos added to the
+// meal later never show. Each is served by the share's own link (below), so it's public only to
+// whoever has that link.
+export async function sharedMealPhotos(share: Pick<ShareRow, "photoIds">) {
+  if (share.photoIds.length === 0) {
+    return [];
   }
+  const rows = await prisma.mealPhoto.findMany({
+    include: { attachment: { select: { blobUrl: true, mediaType: true } } },
+    where: { id: { in: share.photoIds } },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return share.photoIds.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [{ blobUrl: row.attachment.blobUrl, id: row.id, mediaType: row.attachment.mediaType }] : [];
+  });
 }
 
-function sharePage(share: ShareRow | null): Response {
-  const view = share ? toShareView(share) : null;
-  const title = view
-    ? `${view.sharedBy ? `${view.sharedBy} shared` : "Shared"} ${LABEL_NAMES[view.label] ?? "a meal"}`
-    : "This shared meal isn't available";
-  const detail = view
-    ? `${view.items.length} ${view.items.length === 1 ? "food" : "foods"} · ${Math.round(view.totals.energyKcal ?? 0)} kcal`
-    : "It may have been removed.";
-  const list = view ? view.items.map((item) => `<li>${escapeHtml(item.name)}</li>`).join("") : "";
-  const open = share ? `${APP_LINK}/${encodeURIComponent(share.token)}` : null;
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
-<body style="margin:0;background:#f7f5f1;color:#0d0d0d;font-family:-apple-system,system-ui,sans-serif">
-<main style="max-width:420px;margin:0 auto;padding:48px 24px;text-align:center">
-<h1 style="font-size:24px;margin:0 0 8px">${escapeHtml(title)}</h1>
-<p style="color:#6b645a;margin:0 0 20px">${escapeHtml(detail)}</p>
-${list ? `<ul style="list-style:none;padding:0;margin:0 0 28px;line-height:1.8">${list}</ul>` : ""}
-${open ? `<a href="${open}" style="display:block;background:#c6a16c;color:#0d0d0d;text-decoration:none;font-weight:700;padding:16px;border-radius:14px">Open in Btr.me</a>
-<p style="color:#6b645a;font-size:14px;margin-top:16px">Opens the app so you can add these foods to your own meal.</p>
-${getTheApp()}` : ""}
-</main></body></html>`;
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" }, status: share ? 200 : 404 });
+export function sharedMealPhotoPath(token: string, photoId: string): string {
+  return `${API_PREFIX}/shared-meals/${encodeURIComponent(token)}/photos/${encodeURIComponent(photoId)}`;
 }
 
 export const mealShareRoutes: RouteDefinition[] = [
   {
     async handler({ params, url, user }) {
       const meal = await prisma.meal.findFirst({
-        include: { items: { orderBy: { createdAt: "asc" } } },
+        include: {
+          items: { orderBy: { createdAt: "asc" } },
+          photos: { orderBy: [{ position: "asc" }, { createdAt: "asc" }], select: { id: true } },
+        },
         where: { id: params.id, userId: user.id },
       });
       if (!meal) {
@@ -174,8 +148,15 @@ export const mealShareRoutes: RouteDefinition[] = [
         unit: item.unit,
       }));
       const share = await prisma.mealShare.create({
-        data: { items: items as unknown as Prisma.InputJsonValue, label: meal.label, token: newToken(), userId: user.id },
-        include: { user: { select: { name: true } } },
+        data: {
+          eatenAt: meal.eatenAt,
+          items: items as unknown as Prisma.InputJsonValue,
+          label: meal.label,
+          photoIds: meal.photos.map((photo) => photo.id),
+          token: newToken(),
+          userId: user.id,
+        },
+        include: shareInclude,
       });
       return { share: { ...toShareView(share), url: shareUrl(url.origin, share.token) } };
     },
@@ -241,11 +222,36 @@ export const mealShareRoutes: RouteDefinition[] = [
   {
     auth: false,
     async handler({ params }) {
-      const share = await prisma.mealShare.findUnique({
-        include: { user: { select: { name: true } } },
-        where: { token: params.token ?? "" },
+      const share = await findShare(params.token ?? "");
+      const photoId = params.photoId ?? "";
+      if (!share || !share.photoIds.includes(photoId)) {
+        return new Response("Not found", { status: 404 });
+      }
+      const photo = (await sharedMealPhotos({ photoIds: [photoId] }))[0];
+      if (!photo) {
+        return new Response("Not found", { status: 404 });
+      }
+      const stored = await apiDeps().blobs.read(photo.blobUrl);
+      if (!stored) {
+        return new Response("Not found", { status: 404 });
+      }
+      return new Response(stored.body, {
+        headers: {
+          // Briefly cached, so a photo removed from the meal stops showing soon.
+          "Cache-Control": "public, max-age=300",
+          "Content-Type": photo.mediaType || stored.contentType,
+          "X-Content-Type-Options": "nosniff",
+        },
       });
-      return sharePage(share);
+    },
+    method: "GET",
+    path: "/shared-meals/:token/photos/:photoId",
+  },
+  {
+    // Links shared before the web page existed point here; they open the page now.
+    auth: false,
+    async handler({ params, url }) {
+      return Response.redirect(shareUrl(url.origin, params.token ?? ""), 308);
     },
     method: "GET",
     path: "/shared/:token",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { api, closeDatabase, installFakes, resetDatabase, signIn, type Session } from "./test/harness.ts";
+import { api, closeDatabase, installFakes, resetDatabase, signIn, uploadPng, type Session } from "./test/harness.ts";
 
 let kira: Session;
 let sam: Session;
@@ -34,7 +34,7 @@ describe("sharing a meal", () => {
     const shared = await api("POST", `/meals/${mealId}/share`, { token: kira.accessToken });
     assert.equal(shared.status, 201, JSON.stringify(shared.body));
     const { token, url } = shared.body.share;
-    assert.match(url, new RegExp(`/api/v1/shared/${token}$`));
+    assert.match(url, new RegExp(`/m/${token}$`), "the web page for the share");
     assert.equal(shared.body.share.items.length, 2);
 
     const seen = await api("GET", `/shared-meals/${token}`, { token: sam.accessToken });
@@ -126,36 +126,58 @@ describe("sharing a meal", () => {
     assert.equal(missing.status, 404);
   });
 
-  it("opens as a page in a browser, with a button into the app", async () => {
+  it("sends links shared before the web page existed to it", async () => {
     const shared = await api("POST", `/meals/${mealId}/share`, { token: kira.accessToken });
     const token = shared.body.share.token;
-    const page = await api("GET", `/shared/${token}`);
-    assert.equal(page.status, 200);
-    assert.match(String(page.body), /Kira shared Lunch/);
-    assert.match(String(page.body), new RegExp(`heroui-native-app://shared-meal/${token}`));
-    const gone = await api("GET", "/shared/nope");
-    assert.equal(gone.status, 404);
+    const old = await api("GET", `/shared/${token}`);
+    assert.equal(old.status, 308);
+    assert.match(String(old.headers.get("location")), new RegExp(`/m/${token}$`));
   });
 
-  it("tells people without the app how to get it", async () => {
+  it("keeps when the meal was eaten", async () => {
+    const shared = await api("POST", `/meals/${mealId}/share`, { token: kira.accessToken });
+    const diary = await api("GET", "/diary", { token: kira.accessToken });
+    const meal = diary.body.day.meals.find((entry: { id: string }) => entry.id === mealId);
+    assert.equal(shared.body.share.eatenAt, new Date(meal.eatenAt).toISOString());
+  });
+
+  it("shows the meal's photos to anyone with the link, but only those it had when shared", async () => {
+    const first = await uploadPng(kira.accessToken);
+    const second = await uploadPng(kira.accessToken);
+    await api("POST", `/meals/${mealId}/photos`, { body: { uploadId: first }, token: kira.accessToken });
+    const withTwo = await api("POST", `/meals/${mealId}/photos`, { body: { uploadId: second }, token: kira.accessToken });
+    const [photoA, photoB] = withTwo.body.meal.photos.map((photo: { id: string }) => photo.id);
+
     const shared = await api("POST", `/meals/${mealId}/share`, { token: kira.accessToken });
     const token = shared.body.share.token;
-    const previous = process.env.APP_DOWNLOAD_URL;
-    try {
-      delete process.env.APP_DOWNLOAD_URL;
-      const plain = String((await api("GET", `/shared/${token}`)).body);
-      assert.match(plain, /Don’t have Btr.me yet\?/);
-      assert.doesNotMatch(plain, /Get the app/);
+    const shown = await api("GET", `/shared-meals/${token}/photos/${photoA}`);
+    assert.equal(shown.status, 200, "no sign-in needed");
+    assert.equal(shown.headers.get("content-type"), "image/png");
+    assert.match(String(shown.headers.get("cache-control")), /max-age=300/);
 
-      process.env.APP_DOWNLOAD_URL = "https://testflight.apple.com/join/abc123";
-      const linked = String((await api("GET", `/shared/${token}`)).body);
-      assert.match(linked, /href="https:\/\/testflight\.apple\.com\/join\/abc123"[^>]*>Get the app</);
+    // Removed from the meal: gone from the share too.
+    await api("DELETE", `/meals/${mealId}/photos/${photoB}`, { token: kira.accessToken });
+    assert.equal((await api("GET", `/shared-meals/${token}/photos/${photoB}`)).status, 404);
 
-      process.env.APP_DOWNLOAD_URL = "javascript:alert(1)";
-      assert.doesNotMatch(String((await api("GET", `/shared/${token}`)).body), /Get the app/);
-    } finally {
-      if (previous === undefined) delete process.env.APP_DOWNLOAD_URL;
-      else process.env.APP_DOWNLOAD_URL = previous;
-    }
+    // Added after sharing: never shows through this link.
+    const later = await uploadPng(kira.accessToken);
+    const withLater = await api("POST", `/meals/${mealId}/photos`, { body: { uploadId: later }, token: kira.accessToken });
+    const laterId = withLater.body.meal.photos.find((photo: { id: string }) => photo.id !== photoA).id;
+    assert.equal((await api("GET", `/shared-meals/${token}/photos/${laterId}`)).status, 404);
+
+    // Another meal's photo, or a made-up link, shows nothing.
+    const samMeal = await api("POST", "/meals/items", {
+      body: { items: [{ amount: 100, name: "Apple", nutrimentsPer100g: { energyKcal100g: 52 }, unit: "g" }], label: "snack" },
+      token: sam.accessToken,
+    });
+    const samPhoto = await api("POST", `/meals/${samMeal.body.meal.id}/photos`, {
+      body: { uploadId: await uploadPng(sam.accessToken) },
+      token: sam.accessToken,
+    });
+    assert.equal((await api("GET", `/shared-meals/${token}/photos/${samPhoto.body.meal.photos[0].id}`)).status, 404);
+    assert.equal((await api("GET", `/shared-meals/nope/photos/${photoA}`)).status, 404);
+
+    await api("DELETE", `/meals/${mealId}/photos/${photoA}`, { token: kira.accessToken });
+    await api("DELETE", `/meals/${mealId}/photos/${laterId}`, { token: kira.accessToken });
   });
 });

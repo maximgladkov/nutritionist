@@ -75,6 +75,7 @@ export const config = {
     "/products",
     "/groups",
     "/g/:path*",
+    "/m/:path*",
     "/login",
     "/admin",
     "/admin/:path*",

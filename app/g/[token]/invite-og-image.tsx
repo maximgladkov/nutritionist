@@ -1,47 +1,19 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { t } from "@lingui/core/macro";
 import { ImageResponse } from "next/og";
-import { stripesSvg } from "@/lib/brand-stripes";
 import { loadGroupInvite } from "@/lib/group-invite-load";
 import { firstName, personInitials } from "@/lib/group-invite-view";
 import { getI18nInstance } from "@/lib/i18n/app-router-i18n";
 import { initLingui } from "@/lib/i18n/init-lingui";
+import { OG_COLORS, OG_IMAGE_SIZE, ogAssets, ogStripes } from "@/lib/og-assets";
 
 // The link preview for a group invite (iMessage, Telegram, WhatsApp…), drawn like the design's
 // "Invite — link preview image": logo, who invites, the group's name and the code to type.
 
-export const inviteImageSize = { height: 630, width: 1200 };
+export const inviteImageSize = OG_IMAGE_SIZE;
 export const inviteImageAlt = "Btr.me group invite";
 
-const INK = "#0d0d0d";
-const MUTED = "#5e5850";
-const PAPER = "#faf8f5";
-const GOLD = "#c6a16c";
-const CHAMPAGNE = "linear-gradient(135deg, #f0e3d0 0%, #e0c8a7 25%, #c6a16c 56%, #a9814b 100%)";
-
-const asset = (name: string) => readFile(join(process.cwd(), "assets/og", name));
-
-async function brandAssets() {
-  const [inter, manropeMedium, manropeBold, manropeExtraBold, logo] = await Promise.all([
-    asset("Inter_800ExtraBold.ttf"),
-    asset("Manrope_500Medium.ttf"),
-    asset("Manrope_700Bold.ttf"),
-    asset("Manrope_800ExtraBold.ttf"),
-    asset("logo-horizontal.png"),
-  ]);
-  return {
-    fonts: [
-      { data: inter, name: "Inter", style: "normal" as const, weight: 800 as const },
-      { data: manropeMedium, name: "Manrope", style: "normal" as const, weight: 500 as const },
-      { data: manropeBold, name: "Manrope", style: "normal" as const, weight: 700 as const },
-      { data: manropeExtraBold, name: "Manrope", style: "normal" as const, weight: 800 as const },
-    ],
-    logo: `data:image/png;base64,${logo.toString("base64")}`,
-  };
-}
-
-const stripes = `data:image/svg+xml;base64,${Buffer.from(stripesSvg()).toString("base64")}`;
+const { champagne: CHAMPAGNE, gold: GOLD, ink: INK, muted: MUTED, paper: PAPER } = OG_COLORS;
+const stripes = ogStripes;
 
 // Long names step down so they still fit in two lines.
 function titleSize(name: string): number {
@@ -53,7 +25,7 @@ function titleSize(name: string): number {
 }
 
 export async function renderInviteImage(token: string): Promise<ImageResponse> {
-  const [{ preview, stale }, { fonts, logo }] = await Promise.all([loadGroupInvite(token), brandAssets()]);
+  const [{ preview, stale }, { fonts, logo }] = await Promise.all([loadGroupInvite(token), ogAssets()]);
   const locale = preview?.locale ?? stale?.locale ?? "en";
   initLingui(locale);
   const i18n = getI18nInstance(locale);

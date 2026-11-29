@@ -2,21 +2,21 @@
 
 import { BrandStripes } from "@/app/_components/brand-stripes";
 import { useAppLocale } from "@/app/_components/lingui-client-provider";
+import { AppStoreLink, NoAppYet, PersonAvatar, QrCode, SharePageFrame } from "@/app/_components/share-chrome";
 import { bootTelegramWebApp } from "@/app/_components/telegram-webapp-client";
 import { getInviteMembershipAction, joinGroupAction } from "@/app/actions/groups";
 import type { GroupInvitePreview, GroupShareKind, StaleGroupInvite } from "@/lib/groups";
-import { firstName, personInitials } from "@/lib/group-invite-view";
-import { isLocale, localeDisplayName, locales } from "@/lib/i18n/locales";
+import { firstName } from "@/lib/group-invite-view";
+import type { QrPath } from "@/lib/qr-path";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Check, CircleCheckFill, Clock, Copy, Persons, Smartphone } from "@gravity-ui/icons";
-import { Button, buttonVariants, Label, ListBox, Select } from "@heroui/react";
+import { ArrowRight, Check, CircleCheckFill, Clock, Copy, Persons } from "@gravity-ui/icons";
+import { Button, buttonVariants } from "@heroui/react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-export type InviteQr = { readonly path: string; readonly size: number };
 
 export type GroupInviteLinks = {
   // Opens the app on this invite (or on Groups when the invite is gone).
@@ -45,7 +45,7 @@ export function GroupInviteApp({
   readonly embed: boolean;
   readonly initial: GroupInvitePreview | null;
   readonly links: GroupInviteLinks;
-  readonly qr: InviteQr | null;
+  readonly qr: QrPath | null;
   readonly signedIn: boolean;
   readonly stale: StaleGroupInvite | null;
   readonly token: string;
@@ -130,7 +130,7 @@ export function GroupInviteApp({
   );
 
   return (
-    <InviteFrame embed={embed} links={links}>
+    <SharePageFrame download={links.download} embed={embed}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-16">
         <div className="flex flex-col gap-4 lg:gap-6">
           <InviteHost name={preview.ownerName} title={preview.ownerTitle} />
@@ -145,56 +145,11 @@ export function GroupInviteApp({
             <InviteCode code={preview.code} />
           ) : null}
           {embed ? null : <JoinOnPhone qr={qr} />}
-          {embed ? null : <DesktopStoreLink links={links} />}
+          {embed ? null : <AppStoreLink download={links.download} />}
           <div className="flex flex-col gap-2">{actions}</div>
         </aside>
       </div>
-    </InviteFrame>
-  );
-}
-
-function InviteFrame({
-  children,
-  embed,
-  links,
-}: {
-  readonly children: ReactNode;
-  readonly embed: boolean;
-  readonly links: GroupInviteLinks;
-}) {
-  return (
-    <div className="bg-background text-foreground flex min-h-dvh flex-col">
-      <header className="shadow-[0_1px_0_var(--separator)]">
-        <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-4 lg:h-[72px] lg:px-20">
-          <img alt="Btr.me" className="block h-[26px] w-auto lg:h-[30px]" height={30} src="/logo-horizontal.png" width={105} />
-          {embed ? null : (
-            <a className="text-accent-soft-foreground text-sm font-bold lg:text-[15px]" href={links.download}>
-              <Trans>Get the app</Trans>
-            </a>
-          )}
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-4 pt-5 pb-7 lg:px-20 lg:pt-14 lg:pb-16">
-        {children}
-      </main>
-      <footer className="mx-auto flex w-full max-w-[1280px] justify-center px-4 pb-6 lg:justify-end lg:px-20">
-        <InviteLocaleSelect />
-      </footer>
-    </div>
-  );
-}
-
-function Avatar({ name, className }: { readonly className?: string; readonly name: string | null }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "font-display text-ink flex size-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f0e3d0_0%,#e0c8a7_25%,#c6a16c_56%,#a9814b_100%)] text-[15px] font-extrabold lg:size-[52px] lg:text-[17px]",
-        className,
-      )}
-    >
-      {personInitials(name) || <Persons className="size-5" />}
-    </span>
+    </SharePageFrame>
   );
 }
 
@@ -202,7 +157,7 @@ function InviteHost({ name, title }: { readonly name: string | null; readonly ti
   const { t } = useLingui();
   return (
     <section aria-label={t`Invitation`} className="flex items-center gap-3 lg:gap-3.5">
-      <Avatar name={name} />
+      <PersonAvatar name={name} />
       <span className="flex min-w-0 flex-col">
         <span className="text-base/[22px] lg:text-lg/[26px]">
           {name ? (
@@ -319,22 +274,14 @@ function InviteCode({ code }: { readonly code: string }) {
   );
 }
 
-function JoinOnPhone({ qr }: { readonly qr: InviteQr | null }) {
+function JoinOnPhone({ qr }: { readonly qr: QrPath | null }) {
   const { t } = useLingui();
   if (!qr) {
     return null;
   }
   return (
     <div className="border-separator hidden items-center gap-[18px] border-t pt-[18px] lg:flex">
-      <svg
-        aria-label={t`QR code that opens this invite on your phone`}
-        className="block size-[120px] shrink-0 rounded-xl bg-white p-2"
-        role="img"
-        shapeRendering="crispEdges"
-        viewBox={`0 0 ${qr.size} ${qr.size}`}
-      >
-        <path d={qr.path} fill="#0d0d0d" />
-      </svg>
+      <QrCode label={t`QR code that opens this invite on your phone`} qr={qr} />
       <span className="flex flex-col gap-1">
         <b className="font-display text-lg">
           <Trans>Join on your phone</Trans>
@@ -344,23 +291,6 @@ function JoinOnPhone({ qr }: { readonly qr: InviteQr | null }) {
         </span>
       </span>
     </div>
-  );
-}
-
-function DesktopStoreLink({ links }: { readonly links: GroupInviteLinks }) {
-  return (
-    <a
-      className="bg-ink text-paper hidden h-12 items-center gap-2.5 self-start rounded-[14px] px-4 no-underline lg:flex"
-      href={links.download}
-    >
-      <Smartphone aria-hidden="true" className="size-5" />
-      <span className="flex flex-col leading-[14px]">
-        <span className="text-[10px] opacity-70">
-          <Trans>Get it on</Trans>
-        </span>
-        <b className="text-sm/[18px]">App Store</b>
-      </span>
-    </a>
   );
 }
 
@@ -446,22 +376,6 @@ function InviteActions({
   );
 }
 
-// There are no universal links yet, so the page can't tell whether the app is installed: the button
-// only opens the app, and getting it is a separate, explicit link.
-function NoAppYet({ className, download }: { readonly className?: string; readonly download: string }) {
-  return (
-    <p className={cn("text-muted m-0 text-center text-[13px]/[18px] lg:hidden", className)}>
-      <Trans>
-        No app yet?{" "}
-        <a className="text-accent-soft-foreground font-bold underline-offset-2 hover:underline" href={download}>
-          Get Btr.me on the App Store
-        </a>
-        , then come back and tap the button again.
-      </Trans>
-    </p>
-  );
-}
-
 function StatusNote({
   children,
   icon,
@@ -495,7 +409,7 @@ function InvalidInvite({
 }) {
   const owner = firstName(stale?.ownerName);
   return (
-    <InviteFrame embed={embed} links={links}>
+    <SharePageFrame download={links.download} embed={embed}>
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4 lg:gap-6">
         {stale ? (
           <>
@@ -539,45 +453,10 @@ function InvalidInvite({
               <Trans>Open Btr.me</Trans>
             </a>
             <NoAppYet className="lg:hidden" download={links.download} />
-            <DesktopStoreLink links={links} />
+            <AppStoreLink download={links.download} />
           </div>
         )}
       </div>
-    </InviteFrame>
-  );
-}
-
-function InviteLocaleSelect() {
-  const { locale, setLocale } = useAppLocale();
-  return (
-    <Select
-      className="w-36"
-      selectedKey={locale}
-      variant="secondary"
-      onSelectionChange={(key) => {
-        const next = String(key);
-        if (!isLocale(next) || next === locale) {
-          return;
-        }
-        setLocale(next);
-      }}
-    >
-      <Label className="sr-only">
-        <Trans>Language</Trans>
-      </Label>
-      <Select.Trigger className="w-full overflow-hidden">
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {locales.map((option) => (
-            <ListBox.Item id={option} key={option} textValue={localeDisplayName(option)}>
-              {localeDisplayName(option)}
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+    </SharePageFrame>
   );
 }

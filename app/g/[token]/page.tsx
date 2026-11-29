@@ -1,29 +1,18 @@
 import { t } from "@lingui/core/macro";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import QRCode from "qrcode";
-import { GroupInviteApp, type InviteQr } from "@/app/_components/group-invite";
+import { GroupInviteApp } from "@/app/_components/group-invite";
 import { LinguiClientProvider } from "@/app/_components/lingui-client-provider";
 import { auth } from "@/auth";
-import { appDownloadUrl, appGroupsLink, appInviteLink, publicAppOrigin } from "@/lib/app-url";
+import { appDownloadUrl, appGroupsLink, appInviteLink } from "@/lib/app-url";
 import { loadGroupInvite } from "@/lib/group-invite-load";
 import { firstName } from "@/lib/group-invite-view";
 import { getI18nInstance } from "@/lib/i18n/app-router-i18n";
 import { initLingui } from "@/lib/i18n/init-lingui";
 import { resolveRequestLocale } from "@/lib/i18n/request-locale";
+import { qrPath } from "@/lib/qr-path";
+import { siteOrigin } from "@/lib/site-origin";
 
 type Params = Promise<{ readonly token: string }>;
-
-async function siteOrigin(): Promise<string> {
-  const configured = publicAppOrigin();
-  if (configured) {
-    return configured;
-  }
-  const list = await headers();
-  const host = list.get("x-forwarded-host") ?? list.get("host") ?? "btr.me";
-  const proto = list.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 export async function generateMetadata({ params }: { readonly params: Params }): Promise<Metadata> {
   const { token } = await params;
@@ -60,19 +49,6 @@ export async function generateMetadata({ params }: { readonly params: Params }):
   };
 }
 
-function inviteQr(url: string): InviteQr {
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
-  let path = "";
-  for (let row = 0; row < modules.size; row += 1) {
-    for (let col = 0; col < modules.size; col += 1) {
-      if (modules.get(row, col)) {
-        path += `M${col} ${row}h1v1h-1Z`;
-      }
-    }
-  }
-  return { path, size: modules.size };
-}
-
 export default async function GroupInvitePage({
   params,
   searchParams,
@@ -92,7 +68,7 @@ export default async function GroupInvitePage({
     app: preview ? appInviteLink(preview.token) : appGroupsLink(),
     download: appDownloadUrl(),
   };
-  const qr = preview && !embed ? inviteQr(`${origin}/g/${preview.token}`) : null;
+  const qr = preview && !embed ? qrPath(`${origin}/g/${preview.token}`) : null;
   return (
     <LinguiClientProvider initialLocale={locale}>
       <GroupInviteApp

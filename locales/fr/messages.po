@@ -14,28 +14,71 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: preview.memberCount
-#: app/_components/group-invite.tsx:257
+#: app/_components/group-invite.tsx:212
 msgid "{0, plural, one {# member} other {# members}}"
+msgstr ""
+
+#. placeholder {0}: grams(value)
+#: app/m/[token]/meal-og-image.tsx:131
+msgid "{0} g"
+msgstr ""
+
+#. placeholder {0}: Math.round(meal.totals.carbs)
+#: app/_components/shared-meal.tsx:167
+#: app/m/[token]/meal-og-image.tsx:244
+msgid "{0} g carbs"
+msgstr ""
+
+#. placeholder {0}: Math.round(meal.totals.fat)
+#: app/_components/shared-meal.tsx:170
+#: app/m/[token]/meal-og-image.tsx:245
+msgid "{0} g fat"
+msgstr ""
+
+#. placeholder {0}: Math.round(meal.totals.protein)
+#: app/_components/shared-meal.tsx:164
+#: app/m/[token]/meal-og-image.tsx:243
+msgid "{0} g protein"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:326
+msgid "{amount} g"
 msgstr ""
 
 #: app/_components/day-ring-strip.tsx:374
 msgid "{days, plural, one {You've logged meals for # day in a row} other {You've logged meals for # days in a row}}"
 msgstr ""
 
+#: app/m/[token]/page.tsx:30
+msgid "{foods} and {more} more"
+msgstr ""
+
+#: app/m/[token]/page.tsx:25
+msgid "{label} · {kcal} kcal"
+msgstr ""
+
 #: app/_components/settings-forms.tsx:490
 msgid "{label} goal"
 msgstr ""
 
-#: app/_components/group-invite.tsx:232
+#: app/_components/shared-meal.tsx:151
+msgid "{label}, {kcal} kcal"
+msgstr ""
+
+#: app/m/[token]/page.tsx:31
+msgid "{list}. {protein} g protein. Shared from Btr.me."
+msgstr ""
+
+#: app/_components/group-invite.tsx:187
 msgid "{owner} can comment on your days and send you messages"
 msgstr ""
 
 #. placeholder {0}: preview.name
-#: app/g/[token]/page.tsx:40
+#: app/g/[token]/page.tsx:29
 msgid "{owner} invited you to {0}"
 msgstr ""
 
-#: app/_components/group-invite.tsx:230
+#: app/_components/group-invite.tsx:185
 msgid "{owner} sees your {shared}"
 msgstr ""
 
@@ -43,12 +86,49 @@ msgstr ""
 msgid "{title} time"
 msgstr ""
 
-#: app/_components/group-invite.tsx:209
+#: app/_components/shared-meal.tsx:230
+msgid "{total} photos"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:194
+msgid "{total} photos, swipe to see all"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:330
+msgid "+ {more} more"
+msgstr ""
+
+#: app/_components/group-invite.tsx:164
 msgid "<0>{name}</0> invited you to a group"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:114
+msgid "<0>{name}</0> shared a breakfast with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:126
+msgid "<0>{name}</0> shared a dinner with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:120
+msgid "<0>{name}</0> shared a lunch with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:138
+msgid "<0>{name}</0> shared a meal with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:132
+msgid "<0>{name}</0> shared a snack with you"
 msgstr ""
 
 #: app/_components/nutrition-summary.tsx:345
 msgid "<0>Set daily goals</0> to track them as you eat."
+msgstr ""
+
+#: app/_components/shared-meal.tsx:194
+#: app/_components/shared-meal.tsx:230
+msgid "1 photo"
 msgstr ""
 
 #: app/_components/settings-forms.tsx:205
@@ -106,7 +186,7 @@ msgstr ""
 msgid "Ask about a meal or attach a photo…"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:165
+#: app/g/[token]/invite-og-image.tsx:137
 msgid "Ask the group owner for a new one"
 msgstr ""
 
@@ -130,7 +210,7 @@ msgstr ""
 msgid "BTR.me"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:172
+#: app/g/[token]/invite-og-image.tsx:144
 msgid "Btr.me · Nutrition diary, coaching and groups"
 msgstr ""
 
@@ -147,6 +227,7 @@ msgid "Cancel"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:9
+#: app/_components/shared-meal.tsx:301
 msgid "Carbs"
 msgstr ""
 
@@ -278,7 +359,7 @@ msgid "Coach"
 msgstr ""
 
 #. placeholder {0}: code.split("").join(" ")
-#: app/_components/group-invite.tsx:291
+#: app/_components/group-invite.tsx:246
 msgid "Code {0}"
 msgstr ""
 
@@ -294,7 +375,7 @@ msgstr ""
 msgid "Connect Telegram or WhatsApp with a one-time code."
 msgstr ""
 
-#: app/_components/group-invite.tsx:312
+#: app/_components/group-invite.tsx:267
 msgid "Copied"
 msgstr ""
 
@@ -302,7 +383,7 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: app/_components/group-invite.tsx:299
+#: app/_components/group-invite.tsx:254
 msgid "Copy code"
 msgstr ""
 
@@ -568,6 +649,7 @@ msgid "Every member sees notices in the app and gets a notification. Pinned noti
 msgstr ""
 
 #: app/_components/i18n-labels.ts:10
+#: app/_components/shared-meal.tsx:302
 msgid "Fat"
 msgstr ""
 
@@ -591,11 +673,11 @@ msgstr ""
 msgid "Generate a code"
 msgstr ""
 
-#: app/_components/group-invite.tsx:359
+#: app/_components/share-chrome.tsx:82
 msgid "Get it on"
 msgstr ""
 
-#: app/_components/group-invite.tsx:172
+#: app/_components/share-chrome.tsx:35
 msgid "Get the app"
 msgstr ""
 
@@ -611,8 +693,8 @@ msgstr ""
 msgid "grams per day"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:126
-#: app/g/[token]/page.tsx:47
+#: app/g/[token]/invite-og-image.tsx:98
+#: app/g/[token]/page.tsx:36
 msgid "Group invite"
 msgstr ""
 
@@ -632,12 +714,12 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
-#: app/_components/group-invite.tsx:204
+#: app/_components/group-invite.tsx:159
 msgid "Invitation"
 msgstr ""
 
-#: app/_components/group-invite.tsx:285
-#: app/_components/group-invite.tsx:287
+#: app/_components/group-invite.tsx:240
+#: app/_components/group-invite.tsx:242
 msgid "Invite code"
 msgstr ""
 
@@ -645,28 +727,32 @@ msgstr ""
 msgid "Invite link reset."
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:69
+#: app/g/[token]/invite-og-image.tsx:41
 msgid "invited you to join"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:393
+msgid "It may have been removed, or the link is incomplete. Ask whoever sent it for a new link."
+msgstr ""
+
 #. placeholder {0}: preview.name
-#: app/g/[token]/page.tsx:40
+#: app/g/[token]/page.tsx:29
 msgid "Join {0} on Btr.me"
 msgstr ""
 
-#: app/_components/group-invite.tsx:411
+#: app/_components/group-invite.tsx:341
 msgid "Join {name}"
 msgstr ""
 
-#: app/_components/group-invite.tsx:426
+#: app/_components/group-invite.tsx:356
 msgid "Join {name} in Btr.me"
 msgstr ""
 
-#: app/_components/group-invite.tsx:442
+#: app/_components/group-invite.tsx:372
 msgid "Join on the web instead"
 msgstr ""
 
-#: app/_components/group-invite.tsx:340
+#: app/_components/group-invite.tsx:287
 msgid "Join on your phone"
 msgstr ""
 
@@ -674,13 +760,19 @@ msgstr ""
 msgid "Jump to date"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:159
+#: app/_components/shared-meal.tsx:310
+#: app/m/[token]/meal-og-image.tsx:151
+msgid "kcal"
+msgstr ""
+
 #: app/_components/i18n-labels.ts:17
 msgid "kilocalories per day"
 msgstr ""
 
-#: app/_components/group-invite.tsx:566
 #: app/_components/settings-forms.tsx:264
 #: app/_components/settings-forms.tsx:289
+#: app/_components/share-chrome.tsx:136
 msgid "Language"
 msgstr ""
 
@@ -720,6 +812,10 @@ msgstr ""
 msgid "Log a meal today to start your streak"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:339
+msgid "Log meals like this in seconds"
+msgstr ""
+
 #: app/_components/i18n-labels.ts:23
 #: app/_components/i18n-labels.ts:31
 msgid "Lunch"
@@ -752,7 +848,7 @@ msgstr ""
 msgid "Members can see each other"
 msgstr ""
 
-#: app/_components/group-invite.tsx:235
+#: app/_components/group-invite.tsx:190
 msgid "Members see each other in the group. Leave any time"
 msgstr ""
 
@@ -785,7 +881,7 @@ msgstr ""
 msgid "Navigation"
 msgstr ""
 
-#: app/_components/app-shell.tsx:74
+#: app/_components/app-shell.tsx:75
 msgid "New chat"
 msgstr ""
 
@@ -795,7 +891,7 @@ msgstr ""
 msgid "New group"
 msgstr ""
 
-#: app/_components/group-invite.tsx:454
+#: app/_components/share-chrome.tsx:95
 msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 msgstr ""
 
@@ -839,7 +935,7 @@ msgstr ""
 msgid "Notices"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:171
+#: app/g/[token]/invite-og-image.tsx:143
 msgid "Nutrition diary, coaching and groups"
 msgstr ""
 
@@ -847,15 +943,16 @@ msgstr ""
 msgid "Nutritionist"
 msgstr ""
 
-#: app/_components/group-invite.tsx:237
+#: app/_components/group-invite.tsx:192
 msgid "Only {owner} sees your diary. Members don’t see each other"
 msgstr ""
 
-#: app/_components/group-invite.tsx:238
+#: app/_components/group-invite.tsx:193
 msgid "Only the owner sees your diary. Members don’t see each other"
 msgstr ""
 
-#: app/_components/group-invite.tsx:539
+#: app/_components/group-invite.tsx:453
+#: app/_components/shared-meal.tsx:398
 msgid "Open Btr.me"
 msgstr ""
 
@@ -864,28 +961,33 @@ msgstr ""
 msgid "Open Btr.me to see what’s new in {0}."
 msgstr ""
 
-#: app/_components/group-invite.tsx:406
+#: app/_components/group-invite.tsx:336
 msgid "Open groups"
 msgstr ""
 
-#: app/_components/group-invite.tsx:431
+#: app/_components/group-invite.tsx:361
 msgid "Open groups on the web"
 msgstr ""
 
-#: app/_components/group-invite.tsx:426
+#: app/_components/group-invite.tsx:356
+#: app/_components/shared-meal.tsx:373
 msgid "Open in Btr.me"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:165
+#: app/g/[token]/invite-og-image.tsx:137
 msgid "Open in Btr.me to join"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:357
+msgid "Open it in the app"
+msgstr ""
+
 #. placeholder {0}: preview.code
-#: app/g/[token]/page.tsx:44
+#: app/g/[token]/page.tsx:33
 msgid "Open the link in Btr.me to join, or type the code {0} under Groups › Join with code."
 msgstr ""
 
-#: app/g/[token]/page.tsx:45
+#: app/g/[token]/page.tsx:34
 msgid "Open the link in Btr.me to join."
 msgstr ""
 
@@ -902,11 +1004,11 @@ msgstr ""
 msgid "or"
 msgstr ""
 
-#: app/_components/group-invite.tsx:316
+#: app/_components/group-invite.tsx:271
 msgid "Or open Btr.me, go to Groups › Join with code and type it in."
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:170
+#: app/g/[token]/invite-og-image.tsx:142
 msgid "Or type the code in Groups › Join with code"
 msgstr ""
 
@@ -926,16 +1028,21 @@ msgstr ""
 msgid "Owners cannot be removed."
 msgstr ""
 
-#: app/_components/group-invite.tsx:528
+#: app/_components/group-invite.tsx:442
 msgid "Personal invites work once. Ask {owner} to send you a new one."
 msgstr ""
 
-#: app/_components/group-invite.tsx:530
+#: app/_components/group-invite.tsx:444
 msgid "Personal invites work once. Ask the group owner to send you a new one."
 msgstr ""
 
 #: app/_components/agent-message.tsx:153
 msgid "Photo"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:207
+#: app/_components/shared-meal.tsx:232
+msgid "Photo {position} of {total}"
 msgstr ""
 
 #: app/_components/day-ring-strip.tsx:497
@@ -974,11 +1081,16 @@ msgid "Products"
 msgstr ""
 
 #: app/_components/i18n-labels.ts:12
+#: app/_components/shared-meal.tsx:300
 msgid "Protein"
 msgstr ""
 
-#: app/_components/group-invite.tsx:330
+#: app/_components/group-invite.tsx:284
 msgid "QR code that opens this invite on your phone"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:354
+msgid "QR code that opens this meal on your phone"
 msgstr ""
 
 #: app/_components/agent-message.tsx:212
@@ -1042,7 +1154,11 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: app/_components/group-invite.tsx:343
+#: app/_components/shared-meal.tsx:360
+msgid "Scan with your iPhone camera to add these foods to your own diary. No Btr.me yet? Get it from the App Store, then scan again."
+msgstr ""
+
+#: app/_components/group-invite.tsx:290
 msgid "Scan with your iPhone camera. No Btr.me yet? Get it from the App Store, then scan again."
 msgstr ""
 
@@ -1091,6 +1207,39 @@ msgstr ""
 msgid "Share in Telegram"
 msgstr ""
 
+#: app/m/[token]/meal-og-image.tsx:30
+msgid "shared a breakfast"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:34
+msgid "shared a dinner"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:32
+msgid "shared a lunch"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:38
+msgid "shared a meal"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:36
+msgid "shared a snack"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:83
+msgid "Shared by"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:159
+#: app/m/[token]/page.tsx:45
+msgid "Shared meal"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:246
+msgid "Show photo {number} of {total}"
+msgstr ""
+
 #: app/actions/groups.ts:539
 #: app/actions/groups.ts:541
 #: app/actions/settings.ts:67
@@ -1101,7 +1250,7 @@ msgstr ""
 msgid "Sign in to edit your meals."
 msgstr ""
 
-#: app/_components/group-invite.tsx:442
+#: app/_components/group-invite.tsx:372
 msgid "Sign in to join on the web"
 msgstr ""
 
@@ -1141,11 +1290,35 @@ msgstr ""
 msgid "Snack"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:342
+msgid "Snap a photo, scan a barcode or just say what you ate."
+msgstr ""
+
+#: app/_components/shared-meal.tsx:100
+msgid "Someone shared a breakfast with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:104
+msgid "Someone shared a dinner with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:102
+msgid "Someone shared a lunch with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:108
+msgid "Someone shared a meal with you"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:106
+msgid "Someone shared a snack with you"
+msgstr ""
+
 #: app/_components/products-app.tsx:192
 msgid "Star foods you eat often so they show up here."
 msgstr ""
 
-#: app/_components/app-shell.tsx:65
+#: app/_components/app-shell.tsx:66
 msgid "Start a new chat"
 msgstr ""
 
@@ -1196,15 +1369,15 @@ msgstr ""
 msgid "That person is not in this group."
 msgstr ""
 
-#: app/_components/group-invite.tsx:232
+#: app/_components/group-invite.tsx:187
 msgid "The group owner can comment on your days"
 msgstr ""
 
-#: app/_components/group-invite.tsx:533
+#: app/_components/group-invite.tsx:447
 msgid "The group owner may have reset it. Ask them for a new link, or type their code in Btr.me under Groups › Join with code."
 msgstr ""
 
-#: app/_components/group-invite.tsx:230
+#: app/_components/group-invite.tsx:185
 msgid "The group owner sees your {shared}"
 msgstr ""
 
@@ -1221,23 +1394,35 @@ msgstr ""
 msgid "Thinking"
 msgstr ""
 
-#: app/_components/group-invite.tsx:518
-#: app/g/[token]/invite-og-image.tsx:123
+#: app/_components/group-invite.tsx:432
+#: app/g/[token]/invite-og-image.tsx:95
 msgid "This invite has already been used"
 msgstr ""
 
-#: app/_components/group-invite.tsx:522
-#: app/g/[token]/invite-og-image.tsx:142
+#: app/_components/group-invite.tsx:436
+#: app/g/[token]/invite-og-image.tsx:114
 msgid "This invite link doesn’t work any more"
 msgstr ""
 
-#: app/g/[token]/page.tsx:48
+#: app/g/[token]/page.tsx:37
 msgid "This invite link doesn’t work any more. Ask the group owner for a new one."
 msgstr ""
 
-#: app/_components/group-invite.tsx:520
-#: app/g/[token]/invite-og-image.tsx:125
+#: app/_components/group-invite.tsx:434
+#: app/g/[token]/invite-og-image.tsx:97
 msgid "This invite was cancelled"
+msgstr ""
+
+#: app/_components/shared-meal.tsx:390
+msgid "This shared meal isn’t available"
+msgstr ""
+
+#: app/m/[token]/meal-og-image.tsx:161
+msgid "This shared meal isn’t available any more"
+msgstr ""
+
+#: app/m/[token]/page.tsx:45
+msgid "This shared meal isn’t available any more."
 msgstr ""
 
 #: app/actions/settings.ts:285
@@ -1313,6 +1498,10 @@ msgstr ""
 msgid "weight"
 msgstr ""
 
+#: app/_components/shared-meal.tsx:282
+msgid "What’s in it"
+msgstr ""
+
 #: app/actions/groups.ts:575
 msgid "Write a message."
 msgstr ""
@@ -1345,11 +1534,11 @@ msgstr ""
 msgid "You’re already in this group"
 msgstr ""
 
-#: app/_components/group-invite.tsx:213
+#: app/_components/group-invite.tsx:168
 msgid "You’re invited to a group"
 msgstr ""
 
-#: app/g/[token]/invite-og-image.tsx:70
+#: app/g/[token]/invite-og-image.tsx:42
 msgid "You’re invited to join"
 msgstr ""
 
