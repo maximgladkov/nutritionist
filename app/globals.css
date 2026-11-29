@@ -4,8 +4,111 @@
 @source "../node_modules/streamdown/dist/*.js";
 
 @theme inline {
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), "Inter", -apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+}
+
+/* Btr.me brand colours that HeroUI has no slot for (the design system's champagne gold). */
+@theme {
+  --color-gold-100: #f0e3d0;
+  --color-gold-300: #e0c8a7;
+  --color-gold-500: #c6a16c;
+  --color-gold-700: #7a5e33;
+  --color-ink: #0d0d0d;
+  --color-paper: #faf8f5;
+}
+
+/* The Btr.me design system on HeroUI's variables, matching the iOS app (btrme-app src/global.css).
+   Same layer as HeroUI's own theme and later, so these win. */
+@layer base {
+  :root,
+  .light,
+  [data-theme="light"] {
+    --radius: 0.75rem;
+    --field-radius: 0.75rem;
+
+    --background: oklch(97.98% 0.0044 78.21);
+    --foreground: oklch(15.91% 0 263.28);
+    --muted: oklch(46.36% 0.0148 75.21);
+    --surface: oklch(100% 0.0001 263.28);
+    --surface-foreground: oklch(15.91% 0 263.28);
+    --surface-secondary: oklch(94.73% 0.0102 81.79);
+    --surface-tertiary: oklch(92.11% 0.0289 77.53);
+    --overlay: oklch(100% 0.0001 263.28);
+    --overlay-foreground: oklch(15.91% 0 263.28);
+    --default: oklch(94.73% 0.0102 81.79);
+    --default-foreground: oklch(15.91% 0 263.28);
+    --accent: oklch(73.05% 0.0823 75.83);
+    --accent-foreground: oklch(15.91% 0 263.28);
+    /* Gold is too light for text on paper; text and links use the deep gold. */
+    --accent-soft-foreground: oklch(50.06% 0.0699 76.76);
+    --success: oklch(51.87% 0.1067 153.74);
+    --success-foreground: oklch(100% 0.0001 263.28);
+    --warning: oklch(50.78% 0.108 73.3);
+    --warning-foreground: oklch(100% 0.0001 263.28);
+    --danger: oklch(50.13% 0.1783 28.7);
+    --danger-foreground: oklch(100% 0.0001 263.28);
+    --field-background: oklch(94.73% 0.0102 81.79);
+    --field-foreground: oklch(15.91% 0 263.28);
+    --border: oklch(89.95% 0.0149 80.69);
+    --separator: oklch(89.95% 0.0149 80.69);
+    --focus: oklch(15.91% 0 263.28);
+    --link: oklch(50.06% 0.0699 76.76);
+    --surface-shadow: 0 1px 2px rgba(13, 13, 13, 0.06), 0 8px 24px rgba(13, 13, 13, 0.06);
+    --overlay-shadow: 0 2px 4px rgba(13, 13, 13, 0.08), 0 16px 40px rgba(13, 13, 13, 0.12);
+
+    /* Goal and macro colours (protein, carbs, fat as in the app; calories in deep gold). */
+    --goal-calories: oklch(56% 0.09 75);
+    --goal-protein: #c2412d;
+    --goal-carbs: #2f6db0;
+    --goal-fat: #0d7a6a;
+    --goal-fiber: #2c7a4b;
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: oklch(14.91% 0.0021 106.8);
+    --foreground: oklch(95.91% 0.0073 80.7);
+    --muted: oklch(71.29% 0.017 73.59);
+    --surface: oklch(19.61% 0.0042 84.6);
+    --surface-foreground: oklch(95.91% 0.0073 80.7);
+    --surface-secondary: oklch(23.61% 0.0064 78.19);
+    --surface-tertiary: oklch(27.76% 0.0189 73.85);
+    --overlay: oklch(19.61% 0.0042 84.6);
+    --overlay-foreground: oklch(95.91% 0.0073 80.7);
+    --default: oklch(23.61% 0.0064 78.19);
+    --default-foreground: oklch(95.91% 0.0073 80.7);
+    --accent: oklch(73.05% 0.0823 75.83);
+    --accent-foreground: oklch(15.91% 0 263.28);
+    --accent-soft-foreground: oklch(79.68% 0.0629 80.48);
+    --success: oklch(74.04% 0.1231 156.12);
+    --success-foreground: oklch(15.91% 0 263.28);
+    --warning: oklch(79.96% 0.1339 81.42);
+    --warning-foreground: oklch(15.91% 0 263.28);
+    --danger: oklch(74.04% 0.126 26.43);
+    --danger-foreground: oklch(15.91% 0 263.28);
+    --field-background: oklch(23.61% 0.0064 78.19);
+    --field-foreground: oklch(95.91% 0.0073 80.7);
+    --border: oklch(29.08% 0.0083 75.23);
+    --separator: oklch(29.08% 0.0083 75.23);
+    --focus: oklch(79.68% 0.0629 80.48);
+    --link: oklch(79.68% 0.0629 80.48);
+
+    --goal-calories: #d2b98f;
+    --goal-protein: #e8735f;
+    --goal-carbs: #6fa3de;
+    --goal-fat: #5fd4bd;
+    --goal-fiber: #62c28a;
+  }
+}
+
+/* Buttons as in the app: rounded rectangles, bold labels. */
+@layer components {
+  .button {
+    border-radius: var(--radius);
+    font-weight: 700;
+  }
 }
 
 html {
@@ -14,21 +117,13 @@ html {
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  --goal-calories: oklch(0.48 0.26 290);
-  --goal-protein: oklch(0.52 0.26 15);
-  --goal-carbs: oklch(0.50 0.17 250);
-  --goal-fat: oklch(0.48 0.16 55);
-  --goal-fiber: oklch(0.50 0.19 155);
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    --goal-calories: oklch(0.80 0.22 290);
-    --goal-protein: oklch(0.80 0.24 15);
-    --goal-carbs: oklch(0.78 0.14 250);
-    --goal-fat: oklch(0.84 0.16 70);
-    --goal-fiber: oklch(0.84 0.18 155);
-  }
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 body {

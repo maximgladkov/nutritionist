@@ -366,7 +366,7 @@ function FlameFill(props: SVGProps<SVGSVGElement>) {
 
 function MealStreakLine({ days }: { readonly days: number }) {
   return (
-    <p className="flex w-full items-center justify-center gap-1 text-center text-xs font-medium text-orange-500 dark:text-orange-400">
+    <p className="flex w-full items-center justify-center gap-1 text-center text-xs font-medium text-gold-700 dark:text-gold-300">
       <FlameFill aria-hidden="true" className="size-3 shrink-0" />
       {days === 0 ? (
         <Trans>Log a meal today to start your streak</Trans>

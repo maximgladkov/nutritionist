@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { AppShell } from "@/app/_components/app-shell";
@@ -14,10 +14,16 @@ import { resolveRequestLocale } from "@/lib/i18n/request-locale";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const sans = Geist({
-  variable: "--font-sans",
+// Btr.me type: Manrope for text, Inter for headings and numbers (as in the iOS app).
+const sans = Manrope({
+  variable: "--font-manrope",
   subsets: ["cyrillic", "latin"],
-  weight: "variable",
+  display: "swap",
+});
+
+const display = Inter({
+  variable: "--font-inter",
+  subsets: ["cyrillic", "latin"],
   display: "swap",
 });
 
@@ -60,7 +66,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
   const embed = (await headers()).get("x-tg-embed") === "1";
   return (
     <html
-      className={cn(sans.variable, mono.variable)}
+      className={cn(sans.variable, display.variable, mono.variable)}
       dir={getDirection(locale)}
       lang={locale}
       suppressHydrationWarning
