@@ -1,3 +1,5 @@
+// First, so a rejection while the rest loads is logged rather than ending the process.
+import "../lib/crash-log";
 import { gateway, wrapLanguageModel } from "ai";
 import { defineAgent } from "eve";
 import { photosMiddleware } from "../lib/assistant/photos";

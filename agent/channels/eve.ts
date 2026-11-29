@@ -1,3 +1,5 @@
+// The session routes run in their own function: log rejections there too.
+import "../../lib/crash-log";
 import {
   defaultEveAuth,
   eveChannel,
