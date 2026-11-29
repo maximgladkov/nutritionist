@@ -9,7 +9,10 @@ import { APP_INSTRUCTIONS_HEADING } from "./app-instructions.ts";
 export const KEEP_MESSAGES = 6;
 const DROP_BY = 6;
 // A look-up this old is out of date anyway. Short results stay, and those later words may refer to.
+// Which results count as old moves a few messages at a time too: moved every turn, it would rewrite
+// the conversation two messages back each time, and nothing after that could be read from cache.
 const FRESH_MESSAGES = 2;
+const SHORTEN_BY = 3;
 const SHORT_RESULT = 600;
 const REFERRED_TO = new Set(["save_suggested_recipe", "show_foods", "suggest_meal", "suggest_recipe"]);
 export const OLD_RESULT = "[An older result, left out. Call the tool again for current data.]";
@@ -17,6 +20,8 @@ const MEMORIES = "# Persistent memories for";
 const CLOCK = "Current local time:";
 // What the app says about one message, which eve puts before the whole conversation.
 const CLIENT_CONTEXT = "Client context:";
+// Notes for the model alone: the clock, the day so far, what's wanted, the language to answer in.
+export const APP_NOTE = "[App note, not from the user:";
 
 type UserMessage = Extract<LanguageModelV4Message, { role: "user" }>;
 type ToolMessage = Extract<LanguageModelV4Message, { role: "tool" }>;
@@ -31,8 +36,14 @@ function isClientContext(message: LanguageModelV4Message): boolean {
   return first?.type === "text" && first.text.startsWith(CLIENT_CONTEXT);
 }
 
+function isAppNote(message: LanguageModelV4Message): boolean {
+  return message.role === "user" && message.content.length > 0 && message.content.every((part) => part.type === "text" && part.text.startsWith(APP_NOTE));
+}
+
 function userIndexes(prompt: LanguageModelV4Prompt): number[] {
-  return prompt.flatMap((message, index) => (message.role === "user" && !says(message, MEMORIES) && !isClientContext(message) ? [index] : []));
+  return prompt.flatMap((message, index) =>
+    message.role === "user" && !says(message, MEMORIES) && !isClientContext(message) && !isAppNote(message) ? [index] : [],
+  );
 }
 
 // System messages, what's remembered about them, and the last few exchanges.
@@ -61,12 +72,15 @@ function shorten(message: ToolMessage): ToolMessage {
 
 export function shortenOldResults(prompt: LanguageModelV4Prompt): LanguageModelV4Prompt {
   const users = userIndexes(prompt);
-  const fresh = users[Math.max(0, users.length - FRESH_MESSAGES)] ?? 0;
+  const old = Math.floor(Math.max(0, users.length - FRESH_MESSAGES) / SHORTEN_BY) * SHORTEN_BY;
+  const fresh = old === 0 ? 0 : (users[old] ?? 0);
   return prompt.map((message, index) => (index < fresh && message.role === "tool" ? shorten(message) : message));
 }
 
-// The clock, the day's totals and what's wanted change every time. At the end they leave all that
-// comes before them the same.
+// The clock, the day's totals, what's wanted and which language to answer in change every time. They
+// go in a message of their own at the very end, after this turn's look-ups too, so everything before
+// them is what the last call sent: the provider reads it from cache. Beside the latest words, they
+// would move to the next message each turn and change the conversation from there on.
 export function changingPartsLast(prompt: LanguageModelV4Prompt): LanguageModelV4Prompt {
   const moved: string[] = [];
   const said = prompt.filter((message) => {
@@ -75,6 +89,12 @@ export function changingPartsLast(prompt: LanguageModelV4Prompt): LanguageModelV
     return false;
   });
   const kept = said.map((message): LanguageModelV4Message => {
+    if (message.role === "user") {
+      const notes = message.content.filter((part) => part.type === "text" && part.text.startsWith(APP_NOTE));
+      if (notes.length === 0 || notes.length === message.content.length) return message;
+      for (const note of notes) if (note.type === "text") moved.push(unwrapNote(note.text));
+      return { ...message, content: message.content.filter((part) => !notes.includes(part)) };
+    }
     if (message.role !== "system") return message;
     const lines = message.content.split("\n");
     const rest: string[] = [];
@@ -87,16 +107,14 @@ export function changingPartsLast(prompt: LanguageModelV4Prompt): LanguageModelV
     }
     return { ...message, content: rest.join("\n") };
   });
-  const last = kept.findLastIndex((message) => message.role === "user");
-  if (moved.length === 0 || last < 0) {
+  if (moved.length === 0 || !kept.some((message) => message.role === "user")) {
     return prompt;
   }
-  const message = kept[last] as UserMessage;
-  kept[last] = {
-    ...message,
-    content: [...message.content, { text: `[App note, not from the user:\n${moved.join("\n")}]`, type: "text" }],
-  };
-  return kept;
+  return [...kept, { content: [{ text: `${APP_NOTE}\n${moved.join("\n")}]`, type: "text" }], role: "user" }];
+}
+
+function unwrapNote(text: string): string {
+  return text.slice(APP_NOTE.length).replace(/\]$/u, "").trim();
 }
 
 function textOf(message: LanguageModelV4Message): string {
