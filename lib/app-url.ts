@@ -58,3 +58,33 @@ export function groupInviteLinks(token: string): GroupInviteLinks {
     webInviteUrl: groupInviteUrl(token),
   };
 }
+
+// The iOS app's own link scheme (expo `scheme` in btrme-app's app.json).
+const APP_SCHEME = "heroui-native-app://";
+// Btr.me on the App Store (ascAppId in btrme-app's eas.json), unless APP_DOWNLOAD_URL says otherwise.
+const APP_STORE_URL = "https://apps.apple.com/app/id6839730384";
+
+export function appDownloadUrl(): string {
+  const raw = process.env.APP_DOWNLOAD_URL?.trim();
+  if (raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return url.toString();
+      }
+    } catch {
+      // Fall through to the App Store.
+    }
+  }
+  return APP_STORE_URL;
+}
+
+// Opens the invite in the app: it lands under Invites on the Groups tab, or in the group itself
+// when you're already a member.
+export function appInviteLink(token: string): string {
+  return `${APP_SCHEME}invite/${encodeURIComponent(token)}`;
+}
+
+export function appGroupsLink(): string {
+  return `${APP_SCHEME}groups`;
+}

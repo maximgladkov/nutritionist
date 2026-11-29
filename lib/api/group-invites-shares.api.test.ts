@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { getStaleGroupInvite } from "../groups.ts";
 import { prisma } from "../prisma.ts";
 import { api, closeDatabase, installFakes, pushes, resetDatabase, signIn, type Session, uploadPng, givePlan } from "./test/harness.ts";
 
@@ -50,9 +51,13 @@ describe("personal invites", () => {
     assert.equal(preview.status, 200, JSON.stringify(preview.body));
     assert.equal(preview.body.invite.singleUse, true);
     assert.equal(preview.body.invite.token, token);
+    assert.equal(preview.body.invite.code, code, "the personal invite's own code, for the invite page");
     assert.deepEqual(preview.body.invite.shares, ["summary", "weight"]);
     const groupCode = (await api("GET", `/groups/${groupId}`, { token: coach.accessToken })).body.group.joinCode;
-    assert.equal((await api("GET", `/invites/${groupCode}`)).body.invite.singleUse, false);
+    const groupPreview = (await api("GET", `/invites/${groupCode}`)).body.invite;
+    assert.equal(groupPreview.singleUse, false);
+    assert.equal(groupPreview.code, groupCode);
+    assert.equal(await getStaleGroupInvite(token), null, "not used yet");
   });
 
   it("works for one join only, by code or link", async () => {
@@ -66,6 +71,8 @@ describe("personal invites", () => {
     const used = list.body.invites.find((invite: { id: string }) => invite.id === inviteId);
     assert.ok(used.usedAt);
     assert.equal(used.usedByName, "Ana");
+    const stale = await getStaleGroupInvite(token);
+    assert.equal(stale?.reason, "used", "the invite page can still say which group it was for");
   });
 
   it("doesn't use up an invite opened by someone already in the group", async () => {
@@ -81,6 +88,7 @@ describe("personal invites", () => {
     assert.equal((await api("DELETE", `/groups/${groupId}/invites/${id}`, { token: ana.accessToken })).status, 403);
     assert.equal((await api("DELETE", `/groups/${groupId}/invites/${id}`, { token: coach.accessToken })).status, 204);
     assert.equal((await api("POST", `/invites/${created.body.invite.code}/join`, { token: cleo.accessToken })).status, 404);
+    assert.equal((await getStaleGroupInvite(created.body.invite.token))?.reason, "revoked");
     assert.equal((await api("DELETE", `/groups/${groupId}/invites/${id}`, { token: coach.accessToken })).status, 404);
   });
 
