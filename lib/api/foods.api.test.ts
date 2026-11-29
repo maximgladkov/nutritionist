@@ -432,6 +432,15 @@ describe("basic foods", () => {
     const item = logged.body.meal.items.at(-1);
     assert.equal(item.name, "Ei, gekocht");
     assert.equal(Math.round(item.metrics.energyKcal), 78);
+
+    // Sent by id alone (as the review screen does), it's named in the user's language.
+    const byId = await api("POST", "/meals/items", {
+      body: { items: [{ amount: 88, foodId: "basic:tangerine-raw", unit: "g" }], label: "breakfast" },
+      headers: { "accept-language": "ru" },
+      token: other.accessToken,
+    });
+    assert.equal(byId.status, 201, JSON.stringify(byId.body));
+    assert.equal(byId.body.meal.items.at(-1).name, "Мандарин");
   });
 
   it("grounds plain foods the AI recognized in basic foods, the form that fits the calories", async () => {

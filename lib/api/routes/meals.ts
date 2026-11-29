@@ -15,7 +15,8 @@ import { requireOwnedAttachments } from "./uploads.ts";
 
 const CATALOG_PREFIX = "catalog:";
 
-export async function toMealItemInputs(items: readonly MealItemInputBody[]): Promise<MealItemInput[]> {
+// `locale`: the language a basic food is named in when the app sent only its id.
+export async function toMealItemInputs(items: readonly MealItemInputBody[], locale?: string): Promise<MealItemInput[]> {
   return Promise.all(
     items.map(async (item): Promise<MealItemInput> => {
       const base: MealItemInput = {
@@ -33,7 +34,7 @@ export async function toMealItemInputs(items: readonly MealItemInputBody[]): Pro
       }
       if (isBasicFoodId(item.foodId)) {
         // A basic food is logged by the name the app showed, with the catalogue's values.
-        const basic = findBasicFood(item.foodId);
+        const basic = findBasicFood(item.foodId, locale);
         if (!basic) {
           throw notFound(`Food ${item.foodId} is not in the catalog.`);
         }
@@ -98,7 +99,7 @@ async function loadMeal(userId: string, mealId: string): Promise<MealView> {
 
 export const mealRoutes: RouteDefinition[] = [
   {
-    async handler({ request, user }) {
+    async handler({ locale, request, user }) {
       const body = await readJson(
         request,
         z.object({ date: ymdSchema.optional(), items: z.array(mealItemInputSchema).min(1).max(50), label: mealLabelSchema }),
@@ -121,7 +122,7 @@ export const mealRoutes: RouteDefinition[] = [
       const meal = await upsertMealItems({
         country: await userCountry(user.id),
         date: body.date,
-        items: await toMealItemInputs(fresh),
+        items: await toMealItemInputs(fresh, await locale()),
         label: body.label,
         userId: user.id,
       });
