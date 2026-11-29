@@ -5,6 +5,7 @@ import { recordAchievementEvent } from "../../achievements/events.ts";
 import { resolveLocale } from "../../i18n/locales.ts";
 import { computeItemNutrition, scaleNutriments, type NutrientValues } from "../../nutrition.ts";
 import type { ProductNutriments } from "../../open-food-facts.ts";
+import type { MealItemInput } from "../../meals.ts";
 import { prisma } from "../../prisma.ts";
 import { chooseCatalogMatch, kcalPlausible } from "../../food-grounding.ts";
 import { apiDeps, type RecognizedFood } from "../deps.ts";
@@ -321,6 +322,56 @@ async function groundFoods(foods: readonly RecognizedFood[], country: string | u
       return { ...item, position: food.position ?? null };
     }),
   );
+}
+
+// A recipe's ingredients, each found in the catalog the way a described meal is (a plain food, a
+// reference food or a product), so its nutrition comes from real data rather than the AI's guess.
+// An ingredient with a barcode is already a product; one nothing matches keeps the AI's values.
+export async function groundRecipeItems(items: readonly MealItemInput[], country: string | undefined, locale = "en"): Promise<MealItemInput[]> {
+  const open = items.flatMap((item, index) => (item.barcode || !item.name?.trim() ? [] : [index]));
+  if (open.length === 0) return [...items];
+  const foods: RecognizedFood[] = open.map((index) => {
+    const item = items[index]!;
+    return {
+      amount: item.amount,
+      brand: item.brand,
+      name: item.name!.trim(),
+      nutrimentsPer100g: item.nutrimentsPer100g as Record<string, number> | undefined,
+      searchQueries: [item.name!.trim()],
+      unit: item.unit,
+    };
+  });
+  let drafts: DraftItem[];
+  try {
+    drafts = await groundFoods(foods, country, locale);
+  } catch (error) {
+    console.warn("api: recipe grounding unavailable", error);
+    return [...items];
+  }
+  const out = [...items];
+  open.forEach((index, position) => {
+    const item = items[index]!;
+    const draft = drafts[position];
+    if (!draft || draft.match === "estimate") return;
+    let amount = draft.amount;
+    if (item.unit === "serving" && draft.unit !== "serving") {
+      // "2 eggs": two of the food's household portion, in grams. Without one, it stays as it was.
+      const portion = draft.servings.find((serving) => serving.unit === draft.unit && serving.amount !== 100);
+      if (!portion) return;
+      amount = Math.round(item.amount * portion.amount * 10) / 10;
+    }
+    out[index] = {
+      ...item,
+      amount,
+      barcode: draft.barcode ?? undefined,
+      brand: draft.brand ?? undefined,
+      // A plain or reference food keeps the name the recipe gives it; a product shows its own.
+      name: draft.barcode ? draft.name : item.name,
+      nutrimentsPer100g: draft.nutrimentsPer100g,
+      unit: draft.unit,
+    };
+  });
+  return out;
 }
 
 async function loadImages(userId: string, uploadIds: readonly string[]) {

@@ -4,6 +4,7 @@ import { saveRecipe, showFoods, showRecipe } from "../assistant/displays.ts";
 import { INFO_SECTIONS, myInfo } from "../assistant/my-info.ts";
 import { prisma } from "../prisma.ts";
 import { composeRecipe } from "../recipes.ts";
+import { groundRecipeItems } from "./routes/analyze.ts";
 import { upsertMealItems } from "../meals.ts";
 import { api, closeDatabase, installFakes, resetDatabase, seedGenericFood, seedOffProduct, signIn, type Session, givePlan, uploadPng } from "./test/harness.ts";
 
@@ -137,9 +138,53 @@ describe("recipes", () => {
     assert.equal((await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).status, 404);
     assert.equal(await prisma.mealItem.count({ where: { meal: { userId: session.userId } } }), 1);
   });
+
+  it("has its ingredients swapped, removed and added, with the nutrition worked out again", async () => {
+    const recipe = await create();
+    const [chicken] = recipe.items;
+    const items = [
+      // Kept as it was.
+      { amount: chicken.amount, name: chicken.name, nutrimentsPer100g: chicken.nutrimentsPer100g, unit: chicken.unit },
+      // Rice swapped for a plain food from the catalog, by its id.
+      { amount: 150, foodId: "basic:potato-boiled", unit: "g" },
+      // One added.
+      { amount: 10, name: "Olive oil", nutrimentsPer100g: { energyKcal100g: 884 }, unit: "g" },
+    ];
+    const { body, status } = await api("PUT", `/recipes/${recipe.id}/items`, { body: { items }, token: session.accessToken });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(body.recipe.items.map((item: { name: string }) => item.name), ["Chicken", body.recipe.items[1].name, "Olive oil"]);
+    assert.match(body.recipe.items[1].name, /potato/i);
+    assert.ok(body.recipe.items[1].metrics.energyKcal > 100, "the catalog's values");
+    assert.ok(body.recipe.perServing.energyKcal > recipe.perServing.energyKcal - 130);
+    assert.equal(body.recipe.steps.length, 2);
+    assert.equal((await api("PUT", `/recipes/${recipe.id}/items`, { body: { items }, token: other.accessToken })).status, 404);
+    assert.equal((await api("GET", `/recipes/${recipe.id}`, { token: session.accessToken })).body.recipe.items.length, 3);
+  });
 });
 
 describe("a suggested recipe", () => {
+  it("has its plain ingredients found in the catalog, keeping its own names", async () => {
+    const items = await groundRecipeItems(
+      [
+        { amount: 150, name: "Banana", nutrimentsPer100g: { energyKcal100g: 95 }, unit: "g" },
+        { amount: 2, name: "Huevo", unit: "serving" },
+        { amount: 1, barcode: "4006381333931", name: "Cereal", unit: "serving" },
+        { amount: 50, name: "Grandma's secret sauce", nutrimentsPer100g: { energyKcal100g: 120 }, unit: "g" },
+      ],
+      undefined,
+    );
+    assert.equal(items[0]?.name, "Banana");
+    // The AI's guess gives way to the catalogue's banana, USDA's 89 kcal.
+    assert.equal(items[0]?.nutrimentsPer100g?.energyKcal100g, 89);
+    // Two eggs with no numbers at all: the catalogue's egg, its own name kept.
+    assert.equal(items[1]?.name, "Huevo");
+    assert.equal(items[1]?.unit, "g");
+    assert.ok((items[1]?.amount ?? 0) > 80 && (items[1]?.amount ?? 0) < 130, "two eggs in grams");
+    assert.ok((items[1]?.nutrimentsPer100g?.energyKcal100g ?? 0) > 120, JSON.stringify(items[1]));
+    assert.equal(items[2]?.barcode, "4006381333931", "a product stays as it is");
+    assert.equal(items[3]?.nutrimentsPer100g?.energyKcal100g, 120, "nothing matches: the AI's values stay");
+  });
+
   it("is saved once, by its own person, and only when asked", async () => {
     const recipe = await composeRecipe(RECIPE);
     const display = await showRecipe({ callId: "r", recipe, sessionId: "s", userId: session.userId });
