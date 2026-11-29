@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: preview.memberCount
-#: app/_components/group-invite.tsx:279
+#: app/_components/group-invite.tsx:257
 msgid "{0, plural, one {# member} other {# members}}"
 msgstr "{0, plural, one {# member} other {# members}}"
 
@@ -26,7 +26,7 @@ msgstr "{days, plural, one {You've logged meals for # day in a row} other {You'v
 msgid "{label} goal"
 msgstr "{label} goal"
 
-#: app/_components/group-invite.tsx:254
+#: app/_components/group-invite.tsx:232
 msgid "{owner} can comment on your days and send you messages"
 msgstr "{owner} can comment on your days and send you messages"
 
@@ -35,7 +35,7 @@ msgstr "{owner} can comment on your days and send you messages"
 msgid "{owner} invited you to {0}"
 msgstr "{owner} invited you to {0}"
 
-#: app/_components/group-invite.tsx:252
+#: app/_components/group-invite.tsx:230
 msgid "{owner} sees your {shared}"
 msgstr "{owner} sees your {shared}"
 
@@ -43,7 +43,7 @@ msgstr "{owner} sees your {shared}"
 msgid "{title} time"
 msgstr "{title} time"
 
-#: app/_components/group-invite.tsx:231
+#: app/_components/group-invite.tsx:209
 msgid "<0>{name}</0> invited you to a group"
 msgstr "<0>{name}</0> invited you to a group"
 
@@ -106,7 +106,7 @@ msgstr "App language, product lookups, meal times, and reminders."
 msgid "Ask about a meal or attach a photo…"
 msgstr "Ask about a meal or attach a photo…"
 
-#: app/g/[token]/invite-og-image.tsx:166
+#: app/g/[token]/invite-og-image.tsx:168
 msgid "Ask the group owner for a new one"
 msgstr "Ask the group owner for a new one"
 
@@ -130,7 +130,7 @@ msgstr "Breakfast"
 msgid "BTR.me"
 msgstr "BTR.me"
 
-#: app/g/[token]/invite-og-image.tsx:173
+#: app/g/[token]/invite-og-image.tsx:175
 msgid "Btr.me · Nutrition diary, coaching and groups"
 msgstr "Btr.me · Nutrition diary, coaching and groups"
 
@@ -278,7 +278,7 @@ msgid "Coach"
 msgstr "Coach"
 
 #. placeholder {0}: code.split("").join(" ")
-#: app/_components/group-invite.tsx:314
+#: app/_components/group-invite.tsx:292
 msgid "Code {0}"
 msgstr "Code {0}"
 
@@ -294,17 +294,17 @@ msgstr "Code to join in the Btr.me app"
 msgid "Connect Telegram or WhatsApp with a one-time code."
 msgstr "Connect Telegram or WhatsApp with a one-time code."
 
-#: app/_components/group-invite.tsx:323
-#: app/_components/group-invite.tsx:330
+#: app/_components/group-invite.tsx:301
+#: app/_components/group-invite.tsx:308
 msgid "Copied"
 msgstr "Copied"
 
-#: app/_components/group-invite.tsx:330
+#: app/_components/group-invite.tsx:308
 #: app/_components/groups-app.tsx:410
 msgid "Copy"
 msgstr "Copy"
 
-#: app/_components/group-invite.tsx:323
+#: app/_components/group-invite.tsx:301
 msgid "Copy code"
 msgstr "Copy code"
 
@@ -593,11 +593,11 @@ msgstr "Generate"
 msgid "Generate a code"
 msgstr "Generate a code"
 
-#: app/_components/group-invite.tsx:377
+#: app/_components/group-invite.tsx:355
 msgid "Get it on"
 msgstr "Get it on"
 
-#: app/_components/group-invite.tsx:194
+#: app/_components/group-invite.tsx:172
 msgid "Get the app"
 msgstr "Get the app"
 
@@ -613,7 +613,7 @@ msgstr "Goal"
 msgid "grams per day"
 msgstr "grams per day"
 
-#: app/g/[token]/invite-og-image.tsx:122
+#: app/g/[token]/invite-og-image.tsx:126
 #: app/g/[token]/page.tsx:47
 msgid "Group invite"
 msgstr "Group invite"
@@ -634,12 +634,12 @@ msgstr "Groups"
 msgid "Image"
 msgstr "Image"
 
-#: app/_components/group-invite.tsx:226
+#: app/_components/group-invite.tsx:204
 msgid "Invitation"
 msgstr "Invitation"
 
-#: app/_components/group-invite.tsx:308
-#: app/_components/group-invite.tsx:310
+#: app/_components/group-invite.tsx:286
+#: app/_components/group-invite.tsx:288
 msgid "Invite code"
 msgstr "Invite code"
 
@@ -656,19 +656,19 @@ msgstr "invited you to join"
 msgid "Join {0} on Btr.me"
 msgstr "Join {0} on Btr.me"
 
-#: app/_components/group-invite.tsx:429
+#: app/_components/group-invite.tsx:407
 msgid "Join {name}"
 msgstr "Join {name}"
 
-#: app/_components/group-invite.tsx:448
+#: app/_components/group-invite.tsx:422
 msgid "Join {name} in Btr.me"
 msgstr "Join {name} in Btr.me"
 
-#: app/_components/group-invite.tsx:466
+#: app/_components/group-invite.tsx:438
 msgid "Join on the web instead"
 msgstr "Join on the web instead"
 
-#: app/_components/group-invite.tsx:358
+#: app/_components/group-invite.tsx:336
 msgid "Join on your phone"
 msgstr "Join on your phone"
 
@@ -680,7 +680,7 @@ msgstr "Jump to date"
 msgid "kilocalories per day"
 msgstr "kilocalories per day"
 
-#: app/_components/group-invite.tsx:582
+#: app/_components/group-invite.tsx:562
 #: app/_components/settings-forms.tsx:261
 #: app/_components/settings-forms.tsx:286
 msgid "Language"
@@ -754,7 +754,7 @@ msgstr "Members"
 msgid "Members can see each other"
 msgstr "Members can see each other"
 
-#: app/_components/group-invite.tsx:257
+#: app/_components/group-invite.tsx:235
 msgid "Members see each other in the group. Leave any time"
 msgstr "Members see each other in the group. Leave any time"
 
@@ -797,13 +797,9 @@ msgstr "New chat"
 msgid "New group"
 msgstr "New group"
 
-#: app/_components/group-invite.tsx:557
-msgid "No app yet? This button takes you to the App Store."
-msgstr "No app yet? This button takes you to the App Store."
-
-#: app/_components/group-invite.tsx:451
-msgid "No app yet? This button takes you to the App Store. Install Btr.me, then open this link again."
-msgstr "No app yet? This button takes you to the App Store. Install Btr.me, then open this link again."
+#: app/_components/group-invite.tsx:450
+msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
+msgstr "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 
 #: app/_components/products-app.tsx:188
 msgid "No favorites yet"
@@ -845,7 +841,7 @@ msgstr "Notice not found."
 msgid "Notices"
 msgstr "Notices"
 
-#: app/g/[token]/invite-og-image.tsx:172
+#: app/g/[token]/invite-og-image.tsx:174
 msgid "Nutrition diary, coaching and groups"
 msgstr "Nutrition diary, coaching and groups"
 
@@ -853,36 +849,36 @@ msgstr "Nutrition diary, coaching and groups"
 msgid "Nutritionist"
 msgstr "Nutritionist"
 
-#: app/_components/group-invite.tsx:259
+#: app/_components/group-invite.tsx:237
 msgid "Only {owner} sees your diary. Members don’t see each other"
 msgstr "Only {owner} sees your diary. Members don’t see each other"
 
-#: app/_components/group-invite.tsx:260
+#: app/_components/group-invite.tsx:238
 msgid "Only the owner sees your diary. Members don’t see each other"
 msgstr "Only the owner sees your diary. Members don’t see each other"
 
-#: app/_components/group-invite.tsx:554
+#: app/_components/group-invite.tsx:535
 msgid "Open Btr.me"
 msgstr "Open Btr.me"
 
 #. placeholder {0}: preview.name
-#: app/_components/group-invite.tsx:164
+#: app/_components/group-invite.tsx:142
 msgid "Open Btr.me to see what’s new in {0}."
 msgstr "Open Btr.me to see what’s new in {0}."
 
-#: app/_components/group-invite.tsx:424
+#: app/_components/group-invite.tsx:402
 msgid "Open groups"
 msgstr "Open groups"
 
-#: app/_components/group-invite.tsx:455
+#: app/_components/group-invite.tsx:427
 msgid "Open groups on the web"
 msgstr "Open groups on the web"
 
-#: app/_components/group-invite.tsx:448
+#: app/_components/group-invite.tsx:422
 msgid "Open in Btr.me"
 msgstr "Open in Btr.me"
 
-#: app/g/[token]/invite-og-image.tsx:166
+#: app/g/[token]/invite-og-image.tsx:168
 msgid "Open in Btr.me to join"
 msgstr "Open in Btr.me to join"
 
@@ -908,11 +904,11 @@ msgstr "Open this from the Telegram bot."
 msgid "or"
 msgstr "or"
 
-#: app/_components/group-invite.tsx:334
+#: app/_components/group-invite.tsx:312
 msgid "Or open Btr.me, go to Groups › Join with code and type it in."
 msgstr "Or open Btr.me, go to Groups › Join with code and type it in."
 
-#: app/g/[token]/invite-og-image.tsx:171
+#: app/g/[token]/invite-og-image.tsx:173
 msgid "Or type the code in Groups › Join with code"
 msgstr "Or type the code in Groups › Join with code"
 
@@ -932,11 +928,11 @@ msgstr "Owners can delete the group instead of leaving."
 msgid "Owners cannot be removed."
 msgstr "Owners cannot be removed."
 
-#: app/_components/group-invite.tsx:536
+#: app/_components/group-invite.tsx:524
 msgid "Personal invites work once. Ask {owner} to send you a new one."
 msgstr "Personal invites work once. Ask {owner} to send you a new one."
 
-#: app/_components/group-invite.tsx:538
+#: app/_components/group-invite.tsx:526
 msgid "Personal invites work once. Ask the group owner to send you a new one."
 msgstr "Personal invites work once. Ask the group owner to send you a new one."
 
@@ -983,7 +979,7 @@ msgstr "Products"
 msgid "Protein"
 msgstr "Protein"
 
-#: app/_components/group-invite.tsx:348
+#: app/_components/group-invite.tsx:326
 msgid "QR code that opens this invite on your phone"
 msgstr "QR code that opens this invite on your phone"
 
@@ -1048,7 +1044,7 @@ msgstr "Save a time zone before changing reminders."
 msgid "Saved."
 msgstr "Saved."
 
-#: app/_components/group-invite.tsx:361
+#: app/_components/group-invite.tsx:339
 msgid "Scan with your iPhone camera. No Btr.me yet? Get it from the App Store, then scan again."
 msgstr "Scan with your iPhone camera. No Btr.me yet? Get it from the App Store, then scan again."
 
@@ -1107,7 +1103,7 @@ msgstr "Sign in to continue."
 msgid "Sign in to edit your meals."
 msgstr "Sign in to edit your meals."
 
-#: app/_components/group-invite.tsx:466
+#: app/_components/group-invite.tsx:438
 msgid "Sign in to join on the web"
 msgstr "Sign in to join on the web"
 
@@ -1202,15 +1198,15 @@ msgstr "That invite link is not valid."
 msgid "That person is not in this group."
 msgstr "That person is not in this group."
 
-#: app/_components/group-invite.tsx:254
+#: app/_components/group-invite.tsx:232
 msgid "The group owner can comment on your days"
 msgstr "The group owner can comment on your days"
 
-#: app/_components/group-invite.tsx:541
+#: app/_components/group-invite.tsx:529
 msgid "The group owner may have reset it. Ask them for a new link, or type their code in Btr.me under Groups › Join with code."
 msgstr "The group owner may have reset it. Ask them for a new link, or type their code in Btr.me under Groups › Join with code."
 
-#: app/_components/group-invite.tsx:252
+#: app/_components/group-invite.tsx:230
 msgid "The group owner sees your {shared}"
 msgstr "The group owner sees your {shared}"
 
@@ -1227,12 +1223,13 @@ msgstr "The model is temporarily unavailable. Please try again."
 msgid "Thinking"
 msgstr "Thinking"
 
-#: app/_components/group-invite.tsx:526
+#: app/_components/group-invite.tsx:514
+#: app/g/[token]/invite-og-image.tsx:123
 msgid "This invite has already been used"
 msgstr "This invite has already been used"
 
-#: app/_components/group-invite.tsx:530
-#: app/g/[token]/invite-og-image.tsx:140
+#: app/_components/group-invite.tsx:518
+#: app/g/[token]/invite-og-image.tsx:142
 msgid "This invite link doesn’t work any more"
 msgstr "This invite link doesn’t work any more"
 
@@ -1240,7 +1237,8 @@ msgstr "This invite link doesn’t work any more"
 msgid "This invite link doesn’t work any more. Ask the group owner for a new one."
 msgstr "This invite link doesn’t work any more. Ask the group owner for a new one."
 
-#: app/_components/group-invite.tsx:528
+#: app/_components/group-invite.tsx:516
+#: app/g/[token]/invite-og-image.tsx:125
 msgid "This invite was cancelled"
 msgstr "This invite was cancelled"
 
@@ -1345,11 +1343,11 @@ msgstr "You can attach up to {MAX_ATTACHMENT_FILES} photos."
 msgid "You cannot edit that group."
 msgstr "You cannot edit that group."
 
-#: app/_components/group-invite.tsx:163
+#: app/_components/group-invite.tsx:141
 msgid "You’re already in this group"
 msgstr "You’re already in this group"
 
-#: app/_components/group-invite.tsx:235
+#: app/_components/group-invite.tsx:213
 msgid "You’re invited to a group"
 msgstr "You’re invited to a group"
 

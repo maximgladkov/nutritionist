@@ -63,7 +63,8 @@
     --goal-protein: #c2412d;
     --goal-carbs: #2f6db0;
     --goal-fat: #0d7a6a;
-    --goal-fiber: #2c7a4b;
+    /* Not an app colour: violet so it stays apart from fat's teal. */
+    --goal-fiber: #6d4aa8;
   }
 
   .dark,
@@ -99,7 +100,7 @@
     --goal-protein: #e8735f;
     --goal-carbs: #6fa3de;
     --goal-fat: #5fd4bd;
-    --goal-fiber: #62c28a;
+    --goal-fiber: #b39ddb;
   }
 }
 
@@ -108,6 +109,12 @@
   .button {
     border-radius: var(--radius);
     font-weight: 700;
+  }
+
+  /* Outline buttons as in the app: a 2px mid-grey edge (the app's field and outline border). */
+  .button--outline {
+    border-width: 2px;
+    border-color: oklch(61.07% 0.0176 73.55);
   }
 }
 
@@ -119,11 +126,13 @@ html {
   text-size-adjust: 100%;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
 }
 
 body {

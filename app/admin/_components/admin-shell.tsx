@@ -90,7 +90,7 @@ function AdminBrand() {
     <Sidebar.Header>
       <div className="flex items-center gap-3 px-1 py-2">
         <div className="bg-accent flex size-6 shrink-0 items-center justify-center rounded-md">
-          <span className="text-sm font-bold text-white">A</span>
+          <span className="text-accent-foreground text-sm font-bold">A</span>
         </div>
         <span className="text-foreground text-sm font-semibold" data-sidebar="label">
           Admin

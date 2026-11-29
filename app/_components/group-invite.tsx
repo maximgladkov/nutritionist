@@ -33,28 +33,6 @@ const SHARE_LABELS: Record<GroupShareKind, MessageDescriptor> = {
   weight: msg`weight`,
 };
 
-// How long to wait for the app to take over before sending people to the App Store instead.
-const APP_OPEN_TIMEOUT_MS = 1600;
-
-function openAppOrStore(links: GroupInviteLinks) {
-  let left = false;
-  const onHide = () => {
-    if (document.visibilityState === "hidden") {
-      left = true;
-    }
-  };
-  document.addEventListener("visibilitychange", onHide);
-  window.addEventListener("pagehide", onHide);
-  window.location.href = links.app;
-  window.setTimeout(() => {
-    document.removeEventListener("visibilitychange", onHide);
-    window.removeEventListener("pagehide", onHide);
-    if (!left && document.visibilityState === "visible") {
-      window.location.href = links.download;
-    }
-  }, APP_OPEN_TIMEOUT_MS);
-}
-
 export function GroupInviteApp({
   embed,
   initial,
@@ -440,16 +418,10 @@ function InviteActions({
       <a
         className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-[52px] text-[15px] whitespace-normal lg:hidden")}
         href={links.app}
-        onClick={(event) => {
-          event.preventDefault();
-          openAppOrStore(links);
-        }}
       >
         {alreadyIn ? <Trans>Open in Btr.me</Trans> : <Trans>Join {name} in Btr.me</Trans>}
       </a>
-      <p className="text-muted m-0 text-center text-[13px]/[18px] lg:hidden">
-        <Trans>No app yet? This button takes you to the App Store. Install Btr.me, then open this link again.</Trans>
-      </p>
+      <NoAppYet download={links.download} />
       {alreadyIn ? (
         <Button className="text-[13px]" fullWidth onPress={() => router.push(continueHref)} size="sm" variant="ghost">
           <Trans>Open groups on the web</Trans>
@@ -467,6 +439,22 @@ function InviteActions({
         </Button>
       )}
     </>
+  );
+}
+
+// There are no universal links yet, so the page can't tell whether the app is installed: the button
+// only opens the app, and getting it is a separate, explicit link.
+function NoAppYet({ className, download }: { readonly className?: string; readonly download: string }) {
+  return (
+    <p className={cn("text-muted m-0 text-center text-[13px]/[18px] lg:hidden", className)}>
+      <Trans>
+        No app yet?{" "}
+        <a className="text-accent-soft-foreground font-bold underline-offset-2 hover:underline" href={download}>
+          Get Btr.me on the App Store
+        </a>
+        , then come back and tap the button again.
+      </Trans>
+    </p>
   );
 }
 
@@ -543,19 +531,11 @@ function InvalidInvite({
         </StatusNote>
         {embed ? null : (
           <div className="flex flex-col gap-2">
-            <a
-              className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-[52px] text-[15px]")}
-              href={links.app}
-              onClick={(event) => {
-                event.preventDefault();
-                openAppOrStore(links);
-              }}
-            >
+            <a className={cn(buttonVariants({ fullWidth: true, size: "lg" }), "h-[52px] text-[15px] lg:hidden")} href={links.app}>
               <Trans>Open Btr.me</Trans>
             </a>
-            <p className="text-muted m-0 text-center text-[13px]/[18px]">
-              <Trans>No app yet? This button takes you to the App Store.</Trans>
-            </p>
+            <NoAppYet className="lg:hidden" download={links.download} />
+            <DesktopStoreLink links={links} />
           </div>
         )}
       </div>
