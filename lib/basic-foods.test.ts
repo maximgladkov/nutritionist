@@ -4,7 +4,9 @@ import { BASIC_CATALOGUE } from "./basic-foods/catalogue.ts";
 import { BASIC_FOOD_LANGS } from "./basic-foods/types.ts";
 import { USDA_VALUES } from "./basic-foods/usda-values.ts";
 import { editDistance, foldName, matchBasicFoods, splitNames } from "./basic-foods.ts";
+import { readdirSync } from "node:fs";
 import { BRAND_NAMES } from "./basic-foods-brands.ts";
+import { BASIC_FOOD_IMAGE_IDS } from "./basic-foods/image-ids.ts";
 import { BASIC_FOOD_CASES, NO_BASIC_FOOD } from "./basic-foods-cases.ts";
 
 function firstIds(query: string, lang?: (typeof BASIC_FOOD_LANGS)[number]): string[] {
@@ -105,6 +107,16 @@ describe("the catalogue", () => {
         assert.ok(Math.abs(values.energyKcal100g - estimate) <= tolerance, `${variant.id}: ${values.energyKcal100g} kcal, macros give ${estimate.toFixed(0)}`);
       }
     }
+  });
+
+  it("has a picture file for every food listed with one, and lists only real foods", () => {
+    const families = new Set(BASIC_CATALOGUE.map((family) => family.id));
+    const files = new Set(readdirSync(new URL("../public/basic-foods/", import.meta.url)).map((name) => name.replace(/\.webp$/, "")));
+    for (const id of BASIC_FOOD_IMAGE_IDS) {
+      assert.ok(families.has(id), `${id}.webp is not a basic food`);
+      assert.ok(files.has(id), `${id}.webp is missing`);
+    }
+    assert.deepEqual([...files].filter((id) => !BASIC_FOOD_IMAGE_IDS.includes(id)), [], "pictures not in image-ids.ts");
   });
 
   it("never gives one name to two foods", () => {
