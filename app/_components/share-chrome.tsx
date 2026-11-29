@@ -7,7 +7,7 @@ import type { QrPath } from "@/lib/qr-path";
 import { cn } from "@/lib/utils";
 import { Persons, Smartphone } from "@gravity-ui/icons";
 import { Label, ListBox, Select } from "@heroui/react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
 // The pieces the public pages behind shared links have in common (group invites, shared meals):
@@ -17,16 +17,19 @@ import type { ReactNode } from "react";
 export function SharePageFrame({
   children,
   download,
+  className,
   embed = false,
   mainClassName,
 }: {
   readonly children: ReactNode;
+  // On the page's outer box, e.g. room at the bottom for a bar pinned over the page.
+  readonly className?: string;
   readonly download: string;
   readonly embed?: boolean;
   readonly mainClassName?: string;
 }) {
   return (
-    <div className="bg-background text-foreground flex min-h-dvh flex-col">
+    <div className={cn("bg-background text-foreground flex min-h-dvh flex-col", className)}>
       <header className="shadow-[0_1px_0_var(--separator)]">
         <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-4 lg:h-[72px] lg:px-20">
           <img alt="Btr.me" className="block h-[26px] w-auto lg:h-[30px]" height={30} src="/logo-horizontal.png" width={105} />
@@ -45,10 +48,29 @@ export function SharePageFrame({
       >
         {children}
       </main>
-      <footer className="mx-auto flex w-full max-w-[1280px] justify-center px-4 pb-6 lg:justify-end lg:px-20">
+      <footer className="text-muted mx-auto flex w-full max-w-[1280px] flex-col items-center justify-between gap-3 px-4 pb-6 text-[13px] lg:flex-row lg:px-20">
+        <LegalLinks />
         <ShareLocaleSelect />
       </footer>
     </div>
+  );
+}
+
+// Privacy, Terms and Support, for the footers of the public pages.
+export function LegalLinks() {
+  const { t } = useLingui();
+  return (
+    <nav aria-label={t`Legal`} className="flex gap-5 font-bold">
+      <a className="hover:text-foreground" href="/privacy">
+        <Trans>Privacy</Trans>
+      </a>
+      <a className="hover:text-foreground" href="/terms">
+        <Trans>Terms</Trans>
+      </a>
+      <a className="hover:text-foreground" href="/support">
+        <Trans>Support</Trans>
+      </a>
+    </nav>
   );
 }
 

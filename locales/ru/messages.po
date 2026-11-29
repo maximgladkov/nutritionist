@@ -131,11 +131,11 @@ msgstr "<0>Задайте дневные цели</0>, чтобы отслежи
 msgid "1 photo"
 msgstr "1 фото"
 
-#: app/_components/home-page.tsx:307
+#: app/_components/home-page.tsx:297
 msgid "130 g protein"
 msgstr "130 г белка"
 
-#: app/_components/home-page.tsx:312
+#: app/_components/home-page.tsx:302
 msgid "7-day streak"
 msgstr "7 дней подряд"
 
@@ -173,7 +173,7 @@ msgstr "Добавить в"
 msgid "Add to favorites"
 msgstr "Добавить в избранное"
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:291
 msgid "Added in two taps"
 msgstr "Добавлен в два касания"
 
@@ -742,8 +742,8 @@ msgstr "Создать код"
 msgid "Get Btr.me, it’s free"
 msgstr "Скачать Btr.me бесплатно"
 
-#: app/_components/home-page.tsx:235
-#: app/_components/share-chrome.tsx:82
+#: app/_components/home-page.tsx:225
+#: app/_components/share-chrome.tsx:101
 msgid "Get it on"
 msgstr "Загрузите в"
 
@@ -859,7 +859,7 @@ msgstr "килокалории в день"
 
 #: app/_components/settings-forms.tsx:264
 #: app/_components/settings-forms.tsx:289
-#: app/_components/share-chrome.tsx:136
+#: app/_components/share-chrome.tsx:155
 msgid "Language"
 msgstr "Язык"
 
@@ -875,7 +875,7 @@ msgstr "Язык сохранён."
 msgid "Leave group"
 msgstr "Покинуть группу"
 
-#: app/_components/home-page.tsx:199
+#: app/_components/share-chrome.tsx:60
 msgid "Legal"
 msgstr "Правовая информация"
 
@@ -920,7 +920,7 @@ msgstr "Записывайте еду за секунды"
 msgid "Lunch"
 msgstr "Обед"
 
-#: app/_components/home-page.tsx:298
+#: app/_components/home-page.tsx:288
 msgid "Lunch · 466 kcal"
 msgstr "Обед · 466 ккал"
 
@@ -998,7 +998,7 @@ msgstr "Новый чат"
 msgid "New group"
 msgstr "Новая группа"
 
-#: app/_components/share-chrome.tsx:95
+#: app/_components/share-chrome.tsx:114
 msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 msgstr "Ещё нет приложения? <0>Установите Btr.me из App Store</0>, затем вернитесь и нажмите кнопку снова."
 
@@ -1176,7 +1176,7 @@ msgstr "Закреплено"
 msgid "Post notice"
 msgstr "Опубликовать"
 
-#: app/_components/home-page.tsx:201
+#: app/_components/share-chrome.tsx:62
 msgid "Privacy"
 msgstr "Конфиденциальность"
 
@@ -1484,7 +1484,7 @@ msgstr "Стоп"
 msgid "Summary"
 msgstr "Сводка"
 
-#: app/_components/home-page.tsx:207
+#: app/_components/share-chrome.tsx:68
 msgid "Support"
 msgstr "Поддержка"
 
@@ -1512,7 +1512,7 @@ msgstr "Вход через Telegram истёк. Закройте сводку �
 msgid "Telegram opens the Mini App. The web link works in a browser."
 msgstr "Telegram открывает мини-приложение. Веб-ссылка работает в браузере."
 
-#: app/_components/home-page.tsx:204
+#: app/_components/share-chrome.tsx:65
 msgid "Terms"
 msgstr "Условия"
 
@@ -1650,7 +1650,7 @@ msgstr "Открепить объявление"
 msgid "Used tool: "
 msgstr "Инструмент: "
 
-#: app/_components/home-page.tsx:271
+#: app/_components/home-page.tsx:261
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr "Видео: Btr.me в деле — обед добавлен в два касания, затем прогресс за неделю"
 

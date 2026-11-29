@@ -131,11 +131,11 @@ msgstr ""
 msgid "1 photo"
 msgstr ""
 
-#: app/_components/home-page.tsx:307
+#: app/_components/home-page.tsx:297
 msgid "130 g protein"
 msgstr ""
 
-#: app/_components/home-page.tsx:312
+#: app/_components/home-page.tsx:302
 msgid "7-day streak"
 msgstr ""
 
@@ -173,7 +173,7 @@ msgstr ""
 msgid "Add to favorites"
 msgstr ""
 
-#: app/_components/home-page.tsx:301
+#: app/_components/home-page.tsx:291
 msgid "Added in two taps"
 msgstr ""
 
@@ -742,8 +742,8 @@ msgstr ""
 msgid "Get Btr.me, it’s free"
 msgstr ""
 
-#: app/_components/home-page.tsx:235
-#: app/_components/share-chrome.tsx:82
+#: app/_components/home-page.tsx:225
+#: app/_components/share-chrome.tsx:101
 msgid "Get it on"
 msgstr ""
 
@@ -859,7 +859,7 @@ msgstr ""
 
 #: app/_components/settings-forms.tsx:264
 #: app/_components/settings-forms.tsx:289
-#: app/_components/share-chrome.tsx:136
+#: app/_components/share-chrome.tsx:155
 msgid "Language"
 msgstr ""
 
@@ -875,7 +875,7 @@ msgstr ""
 msgid "Leave group"
 msgstr ""
 
-#: app/_components/home-page.tsx:199
+#: app/_components/share-chrome.tsx:60
 msgid "Legal"
 msgstr ""
 
@@ -920,7 +920,7 @@ msgstr ""
 msgid "Lunch"
 msgstr ""
 
-#: app/_components/home-page.tsx:298
+#: app/_components/home-page.tsx:288
 msgid "Lunch · 466 kcal"
 msgstr ""
 
@@ -998,7 +998,7 @@ msgstr ""
 msgid "New group"
 msgstr ""
 
-#: app/_components/share-chrome.tsx:95
+#: app/_components/share-chrome.tsx:114
 msgid "No app yet? <0>Get Btr.me on the App Store</0>, then come back and tap the button again."
 msgstr ""
 
@@ -1176,7 +1176,7 @@ msgstr ""
 msgid "Post notice"
 msgstr ""
 
-#: app/_components/home-page.tsx:201
+#: app/_components/share-chrome.tsx:62
 msgid "Privacy"
 msgstr ""
 
@@ -1484,7 +1484,7 @@ msgstr ""
 msgid "Summary"
 msgstr ""
 
-#: app/_components/home-page.tsx:207
+#: app/_components/share-chrome.tsx:68
 msgid "Support"
 msgstr ""
 
@@ -1512,7 +1512,7 @@ msgstr ""
 msgid "Telegram opens the Mini App. The web link works in a browser."
 msgstr ""
 
-#: app/_components/home-page.tsx:204
+#: app/_components/share-chrome.tsx:65
 msgid "Terms"
 msgstr ""
 
@@ -1650,7 +1650,7 @@ msgstr ""
 msgid "Used tool: "
 msgstr ""
 
-#: app/_components/home-page.tsx:271
+#: app/_components/home-page.tsx:261
 msgid "Video: Btr.me in use, adding a lunch in two taps and looking at the week’s progress"
 msgstr ""
 

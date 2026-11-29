@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandStripes } from "@/app/_components/brand-stripes";
-import { QrCode, ShareLocaleSelect } from "@/app/_components/share-chrome";
+import { LegalLinks, QrCode, ShareLocaleSelect } from "@/app/_components/share-chrome";
 import type { QrPath } from "@/lib/qr-path";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Plus, Smartphone } from "@gravity-ui/icons";
@@ -196,17 +196,7 @@ export function HomePage({ download, qr, year }: { readonly download: string; re
       <footer className="border-separator border-t">
         <div className="text-muted mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 px-4 pt-5 pb-6 text-[13px] lg:flex-row lg:px-24">
           <span>© {year} Btr.me</span>
-          <nav aria-label={i18n._(msg`Legal`)} className="flex gap-5 font-bold">
-            <a className="hover:text-foreground" href="/privacy">
-              <Trans>Privacy</Trans>
-            </a>
-            <a className="hover:text-foreground" href="/terms">
-              <Trans>Terms</Trans>
-            </a>
-            <a className="hover:text-foreground" href="/support">
-              <Trans>Support</Trans>
-            </a>
-          </nav>
+          <LegalLinks />
           <ShareLocaleSelect />
         </div>
       </footer>
