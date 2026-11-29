@@ -18,7 +18,7 @@ import {
 import { REMINDER_LABELS, isReminderLabel } from "../../reminder-clock.ts";
 import { ensureDefaultReminders, listReminders, rescheduleReminders, saveReminders } from "../../reminders.ts";
 import { listTimeZones, normalizeTimezone } from "../../timezone.ts";
-import { invalid, notFound } from "../errors.ts";
+import { invalid, notFound, planLimit } from "../errors.ts";
 import { noContent, readJson } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
 import { birthDateSchema, genderSchema, heightSchema } from "../schemas.ts";
@@ -31,6 +31,9 @@ import { assistantSettingsSchema } from "../../assistant/settings.ts";
 // stay well-formed for every client.
 const NUTRIENT_KEYS = ["kcal", "protein", "carbs", "fat"] as const;
 export const ACTIVITY_LEVELS = ["sedentary", "light", "active", "very_active"] as const;
+// The app's look. Themes are listed in the app, so a new one needs no API change; any theme but
+// the default needs a plan with themes.
+export const DEFAULT_THEME = "champagne";
 export const preferencesSchema = z
   .object({
     // Sent whole: it replaces what was chosen before.
@@ -45,6 +48,8 @@ export const preferencesSchema = z
     // "pending" only on an account made by an app with the onboarding flow (see auth.ts), until
     // the person finishes it. Missing means there's nothing to walk through.
     onboarding: z.enum(["pending", "done"]),
+    // Kept when the plan lapses, so it comes back with an upgrade; the app shows the default meanwhile.
+    theme: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "Choose a theme from the app."),
   })
   .partial()
   .strict();
@@ -176,6 +181,12 @@ export const meRoutes: RouteDefinition[] = [
           .strict(),
       );
       const profile: { country?: string | null; locale?: string; preferences?: Preferences; timezone?: string | null } = {};
+      if (body.preferences?.theme !== undefined && body.preferences.theme !== DEFAULT_THEME) {
+        const plan = await loadPlan(user.id, apiDeps().now());
+        if (!plan.limits.themes) {
+          throw planLimit("themes", plan.id, "Themes are part of Plus.");
+        }
+      }
       if (body.preferences !== undefined) {
         const current = await prisma.userProfile.findUnique({ select: { preferences: true }, where: { userId: user.id } });
         profile.preferences = { ...readPreferences(current?.preferences), ...body.preferences };
