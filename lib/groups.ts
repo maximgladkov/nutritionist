@@ -62,6 +62,9 @@ export type GroupShareKind = (typeof GROUP_SHARE_KINDS)[number];
 export const DEFAULT_GROUP_SHARES: readonly GroupShareKind[] = ["summary", "meals", "photos", "activity"];
 
 export type GroupInvitePreview = {
+  // The short code to type in the app (the group's, or the personal invite's own); null when the
+  // group has none.
+  readonly code: string | null;
   readonly description: string;
   readonly imageUrl: string;
   readonly locale: Locale;
@@ -260,6 +263,7 @@ export async function getGroupInvitePreview(tokenOrCode: string): Promise<GroupI
   }
   const { group, personal } = resolved;
   return {
+    code: personal ? personal.code : group.joinCode,
     description: group.description,
     imageUrl: groupImageUrl(group),
     locale: resolveLocale(group.locale),
@@ -271,6 +275,34 @@ export async function getGroupInvitePreview(tokenOrCode: string): Promise<GroupI
     shares: group.shares,
     singleUse: personal !== null,
     token: personal?.token ?? group.inviteToken,
+  };
+}
+
+// A personal invite that was used or revoked: what the invite page can still say about it. Group
+// links that were regenerated, and unknown tokens, give null.
+export type StaleGroupInvite = {
+  readonly groupName: string;
+  readonly locale: Locale;
+  readonly ownerName: string | null;
+  readonly reason: "used" | "revoked";
+};
+
+export async function getStaleGroupInvite(token: string): Promise<StaleGroupInvite | null> {
+  if (!isInviteToken(token)) {
+    return null;
+  }
+  const invite = await prisma.groupInvite.findUnique({
+    include: { group: { include: { owner: { select: { name: true } } } } },
+    where: { token },
+  });
+  if (!invite || (!invite.usedAt && !invite.revokedAt)) {
+    return null;
+  }
+  return {
+    groupName: invite.group.name,
+    locale: resolveLocale(invite.group.locale),
+    ownerName: invite.group.owner.name,
+    reason: invite.revokedAt ? "revoked" : "used",
   };
 }
 

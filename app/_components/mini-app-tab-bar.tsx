@@ -92,7 +92,7 @@ export function AppTabBar<T extends string>({
             const Icon = tab.icon;
             return (
               <Segment.Item
-                className="text-foreground h-auto min-w-[3.75rem] flex-col gap-0.5 px-2.5 py-1.5 text-[11px] leading-none data-[selected=true]:text-accent [&_svg]:size-5"
+                className="text-foreground h-auto min-w-[3.75rem] flex-col gap-0.5 px-2.5 py-1.5 text-[11px] leading-none data-[selected=true]:text-accent-soft-foreground [&_svg]:size-5"
                 id={tab.id}
                 key={tab.id}
               >
