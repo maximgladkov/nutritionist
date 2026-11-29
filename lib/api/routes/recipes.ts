@@ -106,9 +106,9 @@ export const recipeRoutes: RouteDefinition[] = [
     path: "/recipes",
   },
   {
-    async handler({ request, user }) {
+    async handler({ locale, request, user }) {
       const { items, ...body } = await readJson(request, createSchema);
-      const content = await composeRecipe({ ...body, country: await userCountry(user.id), items: await toMealItemInputs(items) });
+      const content = await composeRecipe({ ...body, country: await userCountry(user.id), items: await toMealItemInputs(items, await locale()) });
       return { recipe: await createRecipe(user.id, content) };
     },
     method: "POST",

@@ -13,7 +13,9 @@ import { sumNutrients, type NutrientValues } from "../../nutrition.ts";
 import { ApiError, invalid } from "../errors.ts";
 import { noContent, readJson, readQuery } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
-import { findFoodByBarcode, getFood, searchFoodsHybrid, toFoodDetail, userCountry } from "../foods.ts";
+import { findFoodByBarcode, getFood, isBasicFoodId, searchBasicFoods, searchFoodsHybrid, toFoodDetail, userCountry } from "../foods.ts";
+
+const ONE_CHARACTER_WORD = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]$/u;
 import { nutrimentsInputSchema } from "../schemas.ts";
 import { requireOwnedAttachments } from "./uploads.ts";
 
@@ -153,15 +155,27 @@ async function logSuggestions(userId: string, date: string, label: MealLabel) {
 
 export const foodRoutes: RouteDefinition[] = [
   {
-    async handler({ url, user }) {
+    async handler({ locale, url, user }) {
       const query = readQuery(
         url,
         z.object({
           limit: z.coerce.number().int().min(1).max(50).default(20),
-          q: z.string().trim().min(2, "Type at least two letters.").max(100),
+          // One Japanese, Chinese or Korean character is already a word (卵, 米, 밥).
+          q: z
+            .string()
+            .trim()
+            .max(100)
+            .refine((value) => value.length >= 2 || ONE_CHARACTER_WORD.test(value), "Type at least two letters."),
         }),
       );
-      return { foods: await searchFoodsHybrid(query.q, await userCountry(user.id), query.limit), query: query.q };
+      // `basic`: the plain food the search names (a tangerine, white rice), for a card above the
+      // results. Its forms may also appear in `foods` (as `sameAs` ids); apps that show the card
+      // leave those out of the list.
+      const [foods, language] = await Promise.all([
+        searchFoodsHybrid(query.q, await userCountry(user.id), query.limit),
+        locale(),
+      ]);
+      return { basic: searchBasicFoods(query.q, language), foods, query: query.q };
     },
     method: "GET",
     path: "/foods/search",
@@ -179,8 +193,9 @@ export const foodRoutes: RouteDefinition[] = [
     path: "/foods/barcode/:code",
   },
   {
-    async handler({ params, user }) {
-      return getFood(params.id ?? "", await userCountry(user.id));
+    async handler({ locale, params, user }) {
+      const id = params.id ?? "";
+      return getFood(id, await userCountry(user.id), isBasicFoodId(id) ? await locale() : undefined);
     },
     method: "GET",
     path: "/foods/:id",

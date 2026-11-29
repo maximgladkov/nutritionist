@@ -266,7 +266,7 @@ describe("analyze", () => {
       assert.equal(input.text, "two slices of cheese and a mystery stew");
       return {
         foods: [
-          { amount: 40, name: "cheese slices", position: { x: 0.3, y: 0.6 }, searchQueries: ["processed cheese slices"], unit: "g" },
+          { amount: 40, brand: "Hacendado", name: "cheese slices", position: { x: 0.3, y: 0.6 }, searchQueries: ["processed cheese slices"], unit: "g" },
           { amount: 300, name: "Mystery stew", nutrimentsPer100g: { energyKcal100g: 90 }, position: { x: 0.7, y: 0.4 }, searchQueries: ["qqqqzzzz"], unit: "g" },
         ],
         note: "Portion of stew is a guess.",
@@ -303,8 +303,8 @@ describe("analyze", () => {
   it("lets the AI pick the product, and refuses picks whose calories are far off", async () => {
     setRecognizer(async () => ({
       foods: [
-        { amount: 40, name: "Queso en lonchas", nutrimentsPer100g: { energyKcal100g: 290 }, searchQueries: ["cheese slices"], unit: "g" },
-        { amount: 125, name: "Plain yogurt", nutrimentsPer100g: { energyKcal100g: 60 }, searchQueries: ["cheese"], unit: "g" },
+        { amount: 40, brand: "Hacendado", name: "Queso en lonchas", nutrimentsPer100g: { energyKcal100g: 290 }, searchQueries: ["cheese slices"], unit: "g" },
+        { amount: 125, brand: "Danone", name: "Plain yogurt", nutrimentsPer100g: { energyKcal100g: 60 }, searchQueries: ["cheese"], unit: "g" },
       ],
     }));
     const asked: string[] = [];
@@ -329,7 +329,7 @@ describe("analyze", () => {
     }
   });
 
-  it("grounds plain foods in generic reference foods under the user's own name", async () => {
+  it("grounds plain foods in basic foods under the user's own name", async () => {
     await seedGenericFood({
       id: "usda:173423",
       name: "Egg, whole, cooked, fried",
@@ -352,7 +352,7 @@ describe("analyze", () => {
       const [egg] = result.body.items;
       assert.equal(egg.match, "catalog");
       assert.equal(egg.name, "Huevo frito", "keeps the name the user knows");
-      assert.equal(egg.foodId, null, "logged by name and values, not as a product");
+      assert.equal(egg.foodId, "basic:egg-fried", "the basic food, with the same USDA values");
       assert.equal(Math.round(egg.metrics.energyKcal), 90);
       assert.equal(egg.nutrimentsPer100g.proteins100g, 13.6);
     } finally {
@@ -379,5 +379,100 @@ describe("analyze", () => {
     const uploadId = await uploadPng(kira.accessToken);
     const result = await api("POST", "/log/analyze", { body: { source: "photo", uploadIds: [uploadId] }, token: other.accessToken });
     assert.equal(result.status, 404);
+  });
+});
+
+describe("basic foods", () => {
+  it("puts the plain food a search names in `basic`, named in the user's language", async () => {
+    const result = await api("GET", `/foods/search?q=${encodeURIComponent("мандарины")}`, {
+      headers: { "accept-language": "ru" },
+      token: kira.accessToken,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const [tangerine] = result.body.basic;
+    assert.equal(tangerine.id, "basic:tangerine-raw");
+    assert.equal(tangerine.name, "Мандарин");
+    assert.equal(tangerine.source, "basic");
+    assert.equal(tangerine.kcalPer100, 53);
+    assert.deepEqual(tangerine.sameAs, ["usda:169105"]);
+    assert.deepEqual(
+      tangerine.servings.map((serving: { amount: number; label: string }) => [serving.amount, serving.label]),
+      [[100, "100 г"], [88, "1 шт. (88 г)"]],
+    );
+    assert.ok(Array.isArray(result.body.foods), "the ordinary results are still there");
+  });
+
+  it("shows nothing for a search that names no plain food", async () => {
+    const result = await api("GET", "/foods/search?q=hacendado", { token: kira.accessToken });
+    assert.deepEqual(result.body.basic, []);
+  });
+
+  it("takes one Japanese character as a search", async () => {
+    const result = await api("GET", `/foods/search?q=${encodeURIComponent("卵")}`, {
+      headers: { "accept-language": "ja" },
+      token: kira.accessToken,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.basic[0].id, "basic:egg-whole");
+    assert.equal(result.body.basic[0].name, "卵");
+  });
+
+  it("opens and logs a basic food", async () => {
+    const detail = await api("GET", "/foods/basic:egg-boiled", { headers: { "accept-language": "de" }, token: kira.accessToken });
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.equal(detail.body.name, "Ei, gekocht");
+    assert.equal(detail.body.per100.energyKcal, 155);
+    assert.equal((await api("GET", "/foods/basic:nope", { token: kira.accessToken })).status, 404);
+
+    const logged = await api("POST", "/meals/items", {
+      body: { items: [{ amount: 50, foodId: "basic:egg-boiled", name: "Ei, gekocht", unit: "g" }], label: "breakfast" },
+      token: kira.accessToken,
+    });
+    assert.equal(logged.status, 201, JSON.stringify(logged.body));
+    const item = logged.body.meal.items.at(-1);
+    assert.equal(item.name, "Ei, gekocht");
+    assert.equal(Math.round(item.metrics.energyKcal), 78);
+
+    // Sent by id alone (as the review screen does), it's named in the user's language.
+    const byId = await api("POST", "/meals/items", {
+      body: { items: [{ amount: 88, foodId: "basic:tangerine-raw", unit: "g" }], label: "breakfast" },
+      headers: { "accept-language": "ru" },
+      token: other.accessToken,
+    });
+    assert.equal(byId.status, 201, JSON.stringify(byId.body));
+    assert.equal(byId.body.meal.items.at(-1).name, "Мандарин");
+  });
+
+  it("grounds plain foods the AI recognized in basic foods, the form that fits the calories", async () => {
+    setRecognizer(async () => ({
+      foods: [
+        { amount: 88, name: "Mandarina", nutrimentsPer100g: { energyKcal100g: 50 }, searchQueries: ["tangerine"], unit: "g" },
+        { amount: 150, name: "Arroz blanco", nutrimentsPer100g: { energyKcal100g: 130 }, searchQueries: ["white rice"], unit: "g" },
+        { amount: 30, brand: "Hacendado", name: "Mandarina", nutrimentsPer100g: { energyKcal100g: 45 }, searchQueries: [], unit: "g" },
+      ],
+    }));
+    let picked = 0;
+    setMatchPicker(async (questions) => {
+      picked += questions.length;
+      return questions.map(() => null);
+    });
+    try {
+      const result = await api("POST", "/log/analyze", {
+        body: { source: "text", text: "una mandarina y arroz" },
+        headers: { "accept-language": "es" },
+        token: other.accessToken,
+      });
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      const [tangerine, rice, branded] = result.body.items;
+      assert.equal(tangerine.foodId, "basic:tangerine-raw");
+      assert.equal(tangerine.name, "Mandarina");
+      assert.equal(tangerine.brand, null);
+      assert.equal(Math.round(tangerine.metrics.energyKcal), 47);
+      assert.equal(rice.foodId, "basic:rice-white-cooked", "cooked, not dry: 130 kcal per 100 g");
+      assert.notEqual(branded.foodId, "basic:tangerine-raw", "a named brand is a product, not the plain food");
+      assert.equal(picked, 1, "only the branded food went to the AI picker");
+    } finally {
+      setRecognizer(async () => ({ foods: [] }));
+    }
   });
 });

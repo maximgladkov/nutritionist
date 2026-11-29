@@ -20,12 +20,16 @@ import {
   searchFoodsByMeaning,
   searchGenericFoods,
   searchGenericFoodsByMeaning,
+  basicFoodLang,
   servingsFor,
+  toBasicFoodSummary,
   userCountry,
   type FoodSummary,
   type ServingView,
 } from "../foods.ts";
 import { readAttachmentBytes, requireOwnedAttachments } from "./uploads.ts";
+import { matchBasicFoods } from "../../basic-foods.ts";
+import type { BasicFoodLang } from "../../basic-foods/types.ts";
 
 export type DraftMatch = "barcode" | "catalog" | "label" | "estimate";
 
@@ -102,8 +106,16 @@ function estimateItem(food: RecognizedFood, match: "label" | "estimate", alterna
   };
 }
 
-async function catalogItem(foodId: string, amount: number, unit: DraftItem["unit"], match: DraftMatch, alternatives: FoodSummary[], country?: string): Promise<DraftItem> {
-  const food = await getFood(foodId, country);
+async function catalogItem(
+  foodId: string,
+  amount: number,
+  unit: DraftItem["unit"],
+  match: DraftMatch,
+  alternatives: FoodSummary[],
+  country?: string,
+  locale?: string,
+): Promise<DraftItem> {
+  const food = await getFood(foodId, country, locale);
   const effectiveUnit = unit === "serving" && !food.servingSize ? food.unit : unit;
   return {
     alternatives,
@@ -150,9 +162,40 @@ function groundingQueries(food: RecognizedFood): string[] {
   return [...new Set([food.brand ? `${food.brand} ${food.name}` : "", ...food.searchQueries, food.name].filter(Boolean))];
 }
 
-// Products that might be this food: spelling matches first, then products close in meaning (the
-// same food named in another language, or worded differently).
-async function candidatesFor(food: RecognizedFood, embedding: number[] | undefined, country?: string): Promise<FoodSummary[]> {
+// The plain foods (basic-foods catalogue) the recognized names name, and whether one of them is
+// named exactly: "Mandarina", "fried egg", "arroz blanco cocido".
+function basicCandidatesFor(food: RecognizedFood, lang: BasicFoodLang): { candidates: FoodSummary[]; exact: FoodSummary[] } {
+  const candidates: FoodSummary[] = [];
+  const exact: FoodSummary[] = [];
+  const seen = new Set<string>();
+  for (const query of [food.name, ...food.searchQueries]) {
+    for (const match of matchBasicFoods(query, { lang })) {
+      for (const variant of match.variants) {
+        if (seen.has(variant.id)) continue;
+        seen.add(variant.id);
+        const summary = toBasicFoodSummary(match.family, variant, lang);
+        candidates.push(summary);
+        if (match.kind === "exact") exact.push(summary);
+      }
+    }
+  }
+  return { candidates, exact };
+}
+
+// A plain food the AI named exactly, when nothing says it's a product: its form whose calories
+// fit the AI's estimate best ("rice" in a photo of a plate is cooked rice, not dry).
+function directBasicMatch(food: RecognizedFood, exact: readonly FoodSummary[]): FoodSummary | null {
+  if (food.brand?.trim() || exact.length === 0) return null;
+  const estimate = kcalEstimate(food);
+  if (estimate === undefined) return exact[0] ?? null;
+  const plausible = exact.filter((entry) => kcalPlausible(estimate, entry.kcalPer100));
+  plausible.sort((a, b) => Math.abs((a.kcalPer100 ?? 0) - estimate) - Math.abs((b.kcalPer100 ?? 0) - estimate));
+  return plausible[0] ?? null;
+}
+
+// Products that might be this food: plain basic foods first, then spelling matches, then
+// products close in meaning (the same food named in another language, or worded differently).
+async function candidatesFor(food: RecognizedFood, embedding: number[] | undefined, basic: readonly FoodSummary[], country?: string): Promise<FoodSummary[]> {
   const queries = groundingQueries(food);
   const [spelling, genericByName, genericByMeaning, meaning] = await Promise.all([
     // A failed search leaves the food to the estimate rather than failing the whole photo.
@@ -168,19 +211,45 @@ async function candidatesFor(food: RecognizedFood, embedding: number[] | undefin
   // Meaning finds generic foods more reliably than spelling; interleave so the shortlist always
   // holds both packaged products and generic foods.
   const generic = mergeFoodResults(genericByMeaning, genericByName);
-  return mergeFoodResults(interleave(spelling, generic), meaning).filter((entry) => entry.hasNutrition);
+  // A basic food stands for its USDA row, so that row isn't offered twice.
+  const covered = new Set(basic.flatMap((entry) => entry.sameAs ?? []));
+  return mergeFoodResults(basic, interleave(spelling, generic), meaning).filter((entry) => entry.hasNutrition && !covered.has(entry.id));
 }
 
 // Which candidate each food is: the AI decides (one call for the whole meal), guarded by a calorie
 // check; when the AI step is unavailable, name-and-calorie rules decide instead.
-async function chooseProducts(foods: readonly RecognizedFood[], candidates: readonly FoodSummary[][]): Promise<(FoodSummary | null)[]> {
+async function chooseProducts(
+  foods: readonly RecognizedFood[],
+  candidates: readonly FoodSummary[][],
+  preset: readonly (FoodSummary | null)[],
+): Promise<(FoodSummary | null)[]> {
+  // Foods already settled as a basic food don't go to the AI.
+  const open = foods.flatMap((food, index) => (preset[index] ? [] : [index]));
+  if (open.length === 0) return [...preset];
+  const picked = await pickProducts(
+    open.map((index) => foods[index]!),
+    open.map((index) => candidates[index]!),
+  );
+  const out = [...preset];
+  open.forEach((index, position) => {
+    out[index] = picked[position] ?? null;
+  });
+  return out;
+}
+
+async function pickProducts(foods: readonly RecognizedFood[], candidates: readonly FoodSummary[][]): Promise<(FoodSummary | null)[]> {
   const shortlists = candidates.map((list) => list.slice(0, PICK_CANDIDATES));
   try {
     const picks = await apiDeps().pickMatches(
       foods.map((food, index) => ({
         amount: food.amount,
         candidates: shortlists[index]!.map((entry) => ({
-          brand: entry.source === "generic" ? "generic reference food" : entry.brand,
+          brand:
+            entry.source === "basic"
+              ? "basic food, curated reference values (prefer for the plain food)"
+              : entry.source === "generic"
+                ? "generic reference food"
+                : entry.brand,
           kcalPer100: entry.kcalPer100,
           name: entry.name,
           per100: entry.nutrimentsPer100g as Record<string, number>,
@@ -210,15 +279,23 @@ async function chooseProducts(foods: readonly RecognizedFood[], candidates: read
 // Grounds recognized foods in the catalog so logged nutrition comes from real product data where
 // a product matches; the AI's estimate stays for foods no product matches (with the closest
 // products offered as alternatives to swap in).
-async function groundFoods(foods: readonly RecognizedFood[], country?: string): Promise<DraftItem[]> {
+async function groundFoods(foods: readonly RecognizedFood[], country: string | undefined, locale: string): Promise<DraftItem[]> {
+  const lang = basicFoodLang(locale);
+  const basic = foods.map((food) => basicCandidatesFor(food, lang));
   const embeddings = await apiDeps()
     .embedTexts(foods.map((food) => [food.name, ...food.searchQueries].join(" · ")))
     .catch((error: unknown) => {
       console.warn("api: embeddings unavailable for grounding", error);
       return [] as number[][];
     });
-  const candidates = await Promise.all(foods.map((food, index) => candidatesFor(food, embeddings[index], country)));
-  const chosen = await chooseProducts(foods, candidates);
+  const candidates = await Promise.all(foods.map((food, index) => candidatesFor(food, embeddings[index], basic[index]!.candidates, country)));
+  // A food with a brand is that brand's product: basic foods stay among its alternatives only.
+  const choosable = candidates.map((list, index) => (foods[index]!.brand?.trim() ? list.filter((entry) => entry.source !== "basic") : list));
+  const chosen = await chooseProducts(
+    foods,
+    choosable,
+    foods.map((food, index) => directBasicMatch(food, basic[index]!.exact)),
+  );
   return Promise.all(
     foods.map(async (food, index) => {
       const match = chosen[index];
@@ -227,7 +304,15 @@ async function groundFoods(foods: readonly RecognizedFood[], country?: string): 
         return estimateItem(food, "estimate", others);
       }
       const unit = food.unit === "serving" ? match.unit : food.unit;
-      const item = await catalogItem(match.id, food.amount, unit, "catalog", others, country);
+      const item = await catalogItem(match.id, food.amount, unit, "catalog", others, country, locale);
+      if (match.source === "basic") {
+        // Curated values; the name the user knows when it is a name of this food ("Huevo frito"),
+        // else the catalogue's in their language.
+        const own = matchBasicFoods(food.name).some(
+          (found) => found.kind === "exact" && found.variants.some((variant) => `basic:${variant.id}` === match.id),
+        );
+        return { ...item, brand: null, name: own ? food.name.trim() : item.name, position: food.position ?? null };
+      }
       if (match.source === "generic") {
         // Reference values under the name the user knows ("Huevo frito", not "Egg, whole, cooked,
         // fried"), logged by name and nutrition rather than as a product.
@@ -245,7 +330,7 @@ async function loadImages(userId: string, uploadIds: readonly string[]) {
 
 export const analyzeRoutes: RouteDefinition[] = [
   {
-    async handler({ request, user }) {
+    async handler({ locale, request, user }) {
       const body = await readJson(request, analyzeSchema);
       const country = await userCountry(user.id);
       if (body.source === "barcode") {
@@ -291,7 +376,7 @@ export const analyzeRoutes: RouteDefinition[] = [
       const items =
         body.source === "label"
           ? recognized.foods.slice(0, 1).map((food) => estimateItem(food, "label", []))
-          : await groundFoods(recognized.foods, country);
+          : await groundFoods(recognized.foods, country, await locale());
       const { source } = body;
       if (source !== "text") {
         const { background, now } = apiDeps();
