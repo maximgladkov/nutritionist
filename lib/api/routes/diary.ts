@@ -123,14 +123,42 @@ export async function loadDayActivity(userId: string, date: string): Promise<Day
   return row ? { activeKcal: row.activeKcal, steps: row.steps } : null;
 }
 
+export type DayOura = {
+  activityScore: number | null;
+  readinessScore: number | null;
+  sleepScore: number | null;
+  sleepSeconds: number | null;
+  totalKcal: number | null;
+};
+
+// Sleep, readiness and the whole day's burn from the Oura ring; null without Oura data that day.
+export async function loadDayOura(userId: string, date: string): Promise<DayOura | null> {
+  const row = await prisma.ouraDay.findUnique({ where: { userId_date: { date, userId } } });
+  return row
+    ? {
+        activityScore: row.activityScore,
+        readinessScore: row.readinessScore,
+        sleepScore: row.sleepScore,
+        sleepSeconds: row.sleepSeconds,
+        totalKcal: row.totalKcal,
+      }
+    : null;
+}
+
 export async function loadDayView(userId: string, date?: string) {
   const day = date ? await loadNutritionDay({ date, userId }) : await loadTodayNutritionDay({ userId });
-  const [meals, activity] = await Promise.all([withMealPhotos(sortMeals(day.meals)), loadDayActivity(userId, day.date)]);
+  const [meals, activity, oura] = await Promise.all([
+    withMealPhotos(sortMeals(day.meals)),
+    loadDayActivity(userId, day.date),
+    loadDayOura(userId, day.date),
+  ]);
   return {
     ...day,
-    // Active calories and steps from Apple Health; null until the phone has shared any.
+    // Active calories and steps (Apple Health, or the Oura ring on days it has them); null until
+    // either has shared any.
     activity,
     meals,
+    oura,
     remaining: remainingAgainstGoals(day.totals, day.goals),
   };
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { prisma } from "../prisma.ts";
 import { api, closeDatabase, installFakes, pushes, resetDatabase, signIn, type Session, uploadPng, givePlan } from "./test/harness.ts";
 
 // Personal one-time invites next to the group's reusable code, and the owner choosing what sharing
@@ -128,6 +129,13 @@ describe("what members share", () => {
     assert.deepEqual(day.body.meals, [], "foods are not shared in this group");
     assert.equal(day.body.activity, null);
     assert.deepEqual(day.body.shares, ["summary", "weight"]);
+
+    // Oura's sleep and readiness stay private, whatever the group shares.
+    await prisma.ouraDay.create({ data: { date: day.body.date, readinessScore: 70, sleepSeconds: 25_000, userId: ana.userId } });
+    const own = await api("GET", `/diary/days/${day.body.date}`, { token: ana.accessToken });
+    assert.equal(own.body.oura.sleepSeconds, 25_000);
+    const owner = await api("GET", `/groups/${groupId}/members/${ana.userId}/diary`, { token: coach.accessToken });
+    assert.equal(owner.body.oura, null);
 
     const weights = await api("GET", `/groups/${groupId}/members/${ana.userId}/weights`, { token: coach.accessToken });
     assert.equal(weights.status, 200);

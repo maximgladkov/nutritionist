@@ -228,7 +228,7 @@ function requireShare(shares: readonly GroupShareKind[], kind: GroupShareKind): 
 type DayViewForOwner = Awaited<ReturnType<typeof loadDayView>>;
 
 // Leaves out what the group doesn't share: the day's totals and goals (summary), the foods logged
-// (meals), their photos, and Apple Health activity.
+// (meals), their photos, and Apple Health activity. Oura's sleep and readiness are never shared.
 function dayForOwner(day: DayViewForOwner, shares: readonly GroupShareKind[]) {
   const has = (kind: GroupShareKind) => shares.includes(kind);
   const empty = Object.fromEntries(Object.keys(day.totals).map((key) => [key, null])) as typeof day.totals;
@@ -237,6 +237,7 @@ function dayForOwner(day: DayViewForOwner, shares: readonly GroupShareKind[]) {
     activity: has("activity") ? day.activity : null,
     goals: has("summary") ? day.goals : Object.fromEntries(Object.keys(day.goals).map((key) => [key, null])),
     meals: has("meals") ? day.meals.map((meal) => (has("photos") ? meal : { ...meal, photos: [] })) : [],
+    oura: null,
     remaining: has("summary") ? day.remaining : {},
     shares,
     totals: has("summary") || has("meals") ? day.totals : empty,

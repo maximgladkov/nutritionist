@@ -47,6 +47,8 @@ model User {
   weightEntries WeightEntry[]
   dailyActivity DailyActivity[]
   fatSecretConnection FatSecretConnection?
+  ouraConnection OuraConnection?
+  ouraDays       OuraDay[]
   externalImports ExternalImport[]
   progressPhotos ProgressPhoto[]
   achievements  UserAchievement[]
@@ -894,6 +896,55 @@ model ExternalImport {
   createdAt  DateTime @default(now())
 
   @@id([userId, source, externalId])
+}
+
+// A user's link to their Oura account (OAuth 2.0). Tokens are sealed with AUTH_SECRET
+// (lib/secret-box.ts). Oura's refresh tokens work once, so a refresh replaces both.
+model OuraConnection {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // pending: sign-in started; connected: tokens stored; expired: Oura no longer accepts them, so
+  // the user has to connect again.
+  status          String    @default("pending")
+  // The one-time OAuth state for a sign-in in progress, and where to send the user back to.
+  state           String?   @unique
+  stateExpiresAt  DateTime?
+  returnUrl       String?
+  accessToken     String?
+  refreshToken    String?
+  accessExpiresAt DateTime?
+  // Oura's id for the account, to match webhook notifications to the user.
+  ouraUserId      String?
+  // Set while a sync runs, so syncs from the app and from webhooks don't overlap (and don't
+  // spend the same refresh token twice).
+  syncStartedAt   DateTime?
+  lastSyncedAt    DateTime?
+  // The last sync's problem, when there was one ("forbidden": Oura membership or a missing scope).
+  syncError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([ouraUserId])
+}
+
+// A day as the Oura ring saw it. Steps and active calories also go to DailyActivity, where
+// Oura's numbers take the place of Apple Health's for days the ring has them.
+model OuraDay {
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String
+  steps          Int?
+  activeKcal     Int?
+  // Everything burned that day, resting metabolism included.
+  totalKcal      Int?
+  activityScore  Int?
+  sleepScore     Int?
+  // Time asleep in the night's main sleep (or the day's naps when there was none).
+  sleepSeconds   Int?
+  readinessScore Int?
+  updatedAt      DateTime @updatedAt
+
+  @@id([userId, date])
 }
 
 // Activity for a day from the user's phone (Apple Health): active calories burned and steps.

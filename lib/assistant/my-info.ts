@@ -82,14 +82,20 @@ const readers: Record<InfoSection, (userId: string, now: Date) => Promise<unknow
     }));
   },
   async connections(userId) {
-    const [identities, fatSecret, activity] = await Promise.all([
+    const [identities, fatSecret, oura, activity] = await Promise.all([
       prisma.channelIdentity.findMany({ select: { provider: true }, where: { userId } }),
       prisma.fatSecretConnection.findUnique({ select: { userId: true }, where: { userId } }),
+      prisma.ouraConnection.findUnique({ select: { status: true }, where: { userId } }),
       prisma.dailyActivity.findFirst({ select: { date: true }, where: { userId } }),
     ]);
+    // Activity comes from Apple Health or the Oura ring; with Oura connected there's no telling
+    // whether Apple Health shares too, so that is left unknown (null).
+    const ouraConnected = oura?.status === "connected" || oura?.status === "expired";
     return {
-      appleHealthShared: activity !== null,
+      activityShared: activity !== null,
+      appleHealthShared: ouraConnected ? null : activity !== null,
       fatSecret: fatSecret !== null,
+      oura: ouraConnected,
       signInAndChats: [...new Set(identities.map((row) => row.provider))].sort(),
     };
   },
