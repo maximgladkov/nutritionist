@@ -13,11 +13,6 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#. placeholder {0}: meal.foods.length
-#: app/_components/shared-meal.tsx:161
-msgid "{0, plural, one {# food} other {# foods}}"
-msgstr "{0, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продукта}}"
-
 #. placeholder {0}: preview.memberCount
 #: app/_components/group-invite.tsx:212
 msgid "{0, plural, one {# member} other {# members}}"
@@ -29,24 +24,24 @@ msgid "{0} g"
 msgstr "{0} г"
 
 #. placeholder {0}: Math.round(meal.totals.carbs)
-#: app/_components/shared-meal.tsx:195
+#: app/_components/shared-meal.tsx:167
 #: app/m/[token]/meal-og-image.tsx:244
 msgid "{0} g carbs"
 msgstr "{0} г углеводов"
 
 #. placeholder {0}: Math.round(meal.totals.fat)
-#: app/_components/shared-meal.tsx:198
+#: app/_components/shared-meal.tsx:170
 #: app/m/[token]/meal-og-image.tsx:245
 msgid "{0} g fat"
 msgstr "{0} г жиров"
 
 #. placeholder {0}: Math.round(meal.totals.protein)
-#: app/_components/shared-meal.tsx:192
+#: app/_components/shared-meal.tsx:164
 #: app/m/[token]/meal-og-image.tsx:243
 msgid "{0} g protein"
 msgstr "{0} г белка"
 
-#: app/_components/shared-meal.tsx:354
+#: app/_components/shared-meal.tsx:326
 msgid "{amount} g"
 msgstr "{amount} г"
 
@@ -66,7 +61,7 @@ msgstr "{label} · {kcal} ккал"
 msgid "{label} goal"
 msgstr "цель: {label}"
 
-#: app/_components/shared-meal.tsx:164
+#: app/_components/shared-meal.tsx:151
 msgid "{label}, {kcal} kcal"
 msgstr "{label}, {kcal} ккал"
 
@@ -91,11 +86,11 @@ msgstr "{owner} видит: {shared}"
 msgid "{title} time"
 msgstr "время: {title}"
 
-#: app/_components/shared-meal.tsx:258
+#: app/_components/shared-meal.tsx:230
 msgid "{total} photos"
 msgstr "Фото: {total}"
 
-#: app/_components/shared-meal.tsx:222
+#: app/_components/shared-meal.tsx:194
 msgid "{total} photos, swipe to see all"
 msgstr "Фото: {total}, листайте, чтобы увидеть все"
 
@@ -107,23 +102,23 @@ msgstr "+ ещё {more}"
 msgid "<0>{name}</0> invited you to a group"
 msgstr "<0>{name}</0> приглашает вас в группу"
 
-#: app/_components/shared-meal.tsx:124
+#: app/_components/shared-meal.tsx:114
 msgid "<0>{name}</0> shared a breakfast with you"
 msgstr "<0>{name}</0> делится с вами завтраком"
 
-#: app/_components/shared-meal.tsx:136
+#: app/_components/shared-meal.tsx:126
 msgid "<0>{name}</0> shared a dinner with you"
 msgstr "<0>{name}</0> делится с вами ужином"
 
-#: app/_components/shared-meal.tsx:130
+#: app/_components/shared-meal.tsx:120
 msgid "<0>{name}</0> shared a lunch with you"
 msgstr "<0>{name}</0> делится с вами обедом"
 
-#: app/_components/shared-meal.tsx:148
+#: app/_components/shared-meal.tsx:138
 msgid "<0>{name}</0> shared a meal with you"
 msgstr "<0>{name}</0> делится с вами приёмом пищи"
 
-#: app/_components/shared-meal.tsx:142
+#: app/_components/shared-meal.tsx:132
 msgid "<0>{name}</0> shared a snack with you"
 msgstr "<0>{name}</0> делится с вами перекусом"
 
@@ -131,8 +126,8 @@ msgstr "<0>{name}</0> делится с вами перекусом"
 msgid "<0>Set daily goals</0> to track them as you eat."
 msgstr "<0>Задайте дневные цели</0>, чтобы отслеживать их по мере еды."
 
-#: app/_components/shared-meal.tsx:222
-#: app/_components/shared-meal.tsx:258
+#: app/_components/shared-meal.tsx:194
+#: app/_components/shared-meal.tsx:230
 msgid "1 photo"
 msgstr "1 фото"
 
@@ -232,7 +227,7 @@ msgid "Cancel"
 msgstr "Отмена"
 
 #: app/_components/i18n-labels.ts:9
-#: app/_components/shared-meal.tsx:329
+#: app/_components/shared-meal.tsx:301
 msgid "Carbs"
 msgstr "Углеводы"
 
@@ -654,7 +649,7 @@ msgid "Every member sees notices in the app and gets a notification. Pinned noti
 msgstr "Все участники видят объявления в приложении и получают уведомление. Закреплённые остаются сверху."
 
 #: app/_components/i18n-labels.ts:10
-#: app/_components/shared-meal.tsx:330
+#: app/_components/shared-meal.tsx:302
 msgid "Fat"
 msgstr "Жиры"
 
@@ -736,7 +731,7 @@ msgstr "Ссылка-приглашение сброшена."
 msgid "invited you to join"
 msgstr "приглашает вас в группу"
 
-#: app/_components/shared-meal.tsx:421
+#: app/_components/shared-meal.tsx:393
 msgid "It may have been removed, or the link is incomplete. Ask whoever sent it for a new link."
 msgstr "Возможно, его удалили или ссылка неполная. Попросите отправителя прислать новую ссылку."
 
@@ -765,8 +760,8 @@ msgstr "Вступите с телефона"
 msgid "Jump to date"
 msgstr "Перейти к дате"
 
-#: app/_components/shared-meal.tsx:187
-#: app/_components/shared-meal.tsx:338
+#: app/_components/shared-meal.tsx:159
+#: app/_components/shared-meal.tsx:310
 #: app/m/[token]/meal-og-image.tsx:151
 msgid "kcal"
 msgstr "ккал"
@@ -817,7 +812,7 @@ msgstr "Запишите приём пищи в чате — он появитс
 msgid "Log a meal today to start your streak"
 msgstr "Запишите приём пищи сегодня, чтобы начать свою серию"
 
-#: app/_components/shared-meal.tsx:367
+#: app/_components/shared-meal.tsx:339
 msgid "Log meals like this in seconds"
 msgstr "Записывайте еду за секунды"
 
@@ -957,7 +952,7 @@ msgid "Only the owner sees your diary. Members don’t see each other"
 msgstr "Ваш дневник видит только владелец. Участники не видят друг друга"
 
 #: app/_components/group-invite.tsx:453
-#: app/_components/shared-meal.tsx:426
+#: app/_components/shared-meal.tsx:398
 msgid "Open Btr.me"
 msgstr "Открыть Btr.me"
 
@@ -975,7 +970,7 @@ msgid "Open groups on the web"
 msgstr "Открыть группы на сайте"
 
 #: app/_components/group-invite.tsx:356
-#: app/_components/shared-meal.tsx:401
+#: app/_components/shared-meal.tsx:373
 msgid "Open in Btr.me"
 msgstr "Открыть в Btr.me"
 
@@ -983,7 +978,7 @@ msgstr "Открыть в Btr.me"
 msgid "Open in Btr.me to join"
 msgstr "Откройте в Btr.me, чтобы вступить"
 
-#: app/_components/shared-meal.tsx:385
+#: app/_components/shared-meal.tsx:357
 msgid "Open it in the app"
 msgstr "Откройте в приложении"
 
@@ -1045,8 +1040,8 @@ msgstr "Личное приглашение действует один раз. 
 msgid "Photo"
 msgstr "Фото"
 
-#: app/_components/shared-meal.tsx:235
-#: app/_components/shared-meal.tsx:260
+#: app/_components/shared-meal.tsx:207
+#: app/_components/shared-meal.tsx:232
 msgid "Photo {position} of {total}"
 msgstr "Фото {position} из {total}"
 
@@ -1086,7 +1081,7 @@ msgid "Products"
 msgstr "Продукты"
 
 #: app/_components/i18n-labels.ts:12
-#: app/_components/shared-meal.tsx:328
+#: app/_components/shared-meal.tsx:300
 msgid "Protein"
 msgstr "Белок"
 
@@ -1094,7 +1089,7 @@ msgstr "Белок"
 msgid "QR code that opens this invite on your phone"
 msgstr "QR-код, который откроет приглашение на телефоне"
 
-#: app/_components/shared-meal.tsx:382
+#: app/_components/shared-meal.tsx:354
 msgid "QR code that opens this meal on your phone"
 msgstr "QR-код, который откроет этот приём пищи на телефоне"
 
@@ -1159,7 +1154,7 @@ msgstr "Сначала сохраните часовой пояс, чтобы м
 msgid "Saved."
 msgstr "Сохранено."
 
-#: app/_components/shared-meal.tsx:388
+#: app/_components/shared-meal.tsx:360
 msgid "Scan with your iPhone camera to add these foods to your own diary. No Btr.me yet? Get it from the App Store, then scan again."
 msgstr "Наведите камеру iPhone, чтобы добавить эти продукты в свой дневник. Ещё нет Btr.me? Установите из App Store и отсканируйте снова."
 
@@ -1232,7 +1227,7 @@ msgstr "делится приёмом пищи"
 msgid "shared a snack"
 msgstr "делится перекусом"
 
-#: app/_components/shared-meal.tsx:93
+#: app/_components/shared-meal.tsx:83
 msgid "Shared by"
 msgstr "Отправитель"
 
@@ -1241,7 +1236,7 @@ msgstr "Отправитель"
 msgid "Shared meal"
 msgstr "Приём пищи"
 
-#: app/_components/shared-meal.tsx:274
+#: app/_components/shared-meal.tsx:246
 msgid "Show photo {number} of {total}"
 msgstr "Показать фото {number} из {total}"
 
@@ -1295,27 +1290,27 @@ msgstr "Размер"
 msgid "Snack"
 msgstr "Перекус"
 
-#: app/_components/shared-meal.tsx:370
+#: app/_components/shared-meal.tsx:342
 msgid "Snap a photo, scan a barcode or just say what you ate."
 msgstr "Сфотографируйте, отсканируйте штрихкод или просто скажите, что съели."
 
-#: app/_components/shared-meal.tsx:110
+#: app/_components/shared-meal.tsx:100
 msgid "Someone shared a breakfast with you"
 msgstr "С вами поделились завтраком"
 
-#: app/_components/shared-meal.tsx:114
+#: app/_components/shared-meal.tsx:104
 msgid "Someone shared a dinner with you"
 msgstr "С вами поделились ужином"
 
-#: app/_components/shared-meal.tsx:112
+#: app/_components/shared-meal.tsx:102
 msgid "Someone shared a lunch with you"
 msgstr "С вами поделились обедом"
 
-#: app/_components/shared-meal.tsx:118
+#: app/_components/shared-meal.tsx:108
 msgid "Someone shared a meal with you"
 msgstr "С вами поделились приёмом пищи"
 
-#: app/_components/shared-meal.tsx:116
+#: app/_components/shared-meal.tsx:106
 msgid "Someone shared a snack with you"
 msgstr "С вами поделились перекусом"
 
@@ -1418,7 +1413,7 @@ msgstr "Эта ссылка-приглашение больше не работ�
 msgid "This invite was cancelled"
 msgstr "Это приглашение отменено"
 
-#: app/_components/shared-meal.tsx:418
+#: app/_components/shared-meal.tsx:390
 msgid "This shared meal isn’t available"
 msgstr "Этот приём пищи недоступен"
 
@@ -1503,7 +1498,7 @@ msgstr "Неделя 3: белок в каждом приёме пищи"
 msgid "weight"
 msgstr "вес"
 
-#: app/_components/shared-meal.tsx:310
+#: app/_components/shared-meal.tsx:282
 msgid "What’s in it"
 msgstr "Что внутри"
 

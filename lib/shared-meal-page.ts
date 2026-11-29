@@ -19,33 +19,19 @@ export type SharedMealFood = {
 };
 
 export type SharedMealPage = {
-  // When the meal was eaten (older shares: when it was shared), and whether the time of day is real:
-  // meals logged for an earlier day sit at midnight.
+  // When the meal was eaten (older shares: when it was shared).
   readonly eatenAt: string;
   readonly foods: readonly SharedMealFood[];
-  readonly hasTime: boolean;
   readonly label: SharedMealLabel;
   readonly photos: readonly { readonly id: string; readonly mediaType: string; readonly url: string }[];
   readonly sharedBy: string | null;
   // The sharer's language, for the preview image (nobody's browser asks for it).
   readonly sharerLocale: Locale;
-  // The sharer's time zone, so the date and time read as they did for them. Null when unknown.
+  // The sharer's time zone, so the date reads as it did for them. Null when unknown.
   readonly timeZone: string | null;
   readonly token: string;
   readonly totals: { readonly carbs: number; readonly fat: number; readonly kcal: number; readonly protein: number };
 };
-
-function isMidnight(at: Date, timeZone: string | null): boolean {
-  if (!timeZone) {
-    return false;
-  }
-  try {
-    const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", minute: "2-digit", timeZone }).format(at);
-    return time === "00:00";
-  } catch {
-    return false;
-  }
-}
 
 function validTimeZone(value: string | null | undefined): string | null {
   if (!value) {
@@ -84,7 +70,6 @@ export const loadSharedMeal = cache(async (token: string): Promise<SharedMealPag
       servingLabel: item.serving?.label ?? null,
       unit: item.unit,
     })),
-    hasTime: share.eatenAt !== null && timeZone !== null && !isMidnight(share.eatenAt, timeZone),
     label: share.label,
     photos: photos.map((photo) => ({ id: photo.id, mediaType: photo.mediaType, url: sharedMealPhotoPath(token, photo.id) })),
     sharedBy: share.user.name?.trim() || null,

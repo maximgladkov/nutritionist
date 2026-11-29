@@ -9,7 +9,7 @@ import type { SharedMealFood, SharedMealLabel, SharedMealPage } from "@/lib/shar
 import { cn } from "@/lib/utils";
 import { Camera, Clock } from "@gravity-ui/icons";
 import { buttonVariants } from "@heroui/react";
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState, type ReactNode } from "react";
 
 export type SharedMealLinks = {
@@ -25,15 +25,12 @@ const MACROS = [
   { color: "var(--goal-fat)", key: "fat" },
 ] as const;
 
-function useMealTime(meal: SharedMealPage) {
+function useMealDate(meal: SharedMealPage) {
   const { i18n } = useLingui();
   const at = new Date(meal.eatenAt);
   const zone = meal.timeZone ?? undefined;
   const date = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short", timeZone: zone, weekday: "short" }).format(at);
-  const time = meal.hasTime
-    ? new Intl.DateTimeFormat(i18n.locale, { hour: "numeric", minute: "2-digit", timeZone: zone }).format(at)
-    : null;
-  return { date, time };
+  return { date };
 }
 
 export function SharedMealApp({
@@ -80,7 +77,7 @@ export function SharedMealApp({
 
 function SharedBy({ meal }: { readonly meal: SharedMealPage }) {
   const { t } = useLingui();
-  const { date } = useMealTime(meal);
+  const { date } = useMealDate(meal);
   const name = meal.sharedBy;
   return (
     <section aria-label={t`Shared by`} className="flex items-center gap-3 lg:gap-3.5">
@@ -147,26 +144,15 @@ function SharedLine({ label, name }: { readonly label: SharedMealLabel; readonly
 
 function MealCard({ meal }: { readonly meal: SharedMealPage }) {
   const { i18n, t } = useLingui();
-  const { date, time } = useMealTime(meal);
   const label = i18n._(MEAL_LABELS[meal.label]);
   const kcal = formatKcal(meal.totals.kcal);
-  const count = <Plural one="# food" other="# foods" value={meal.foods.length} />;
   return (
     <section
       aria-label={t`${label}, ${kcal} kcal`}
       className="bg-ink relative flex flex-col gap-3 overflow-hidden rounded-3xl p-[18px] text-[#f4f1ec] shadow-[0_2px_4px_rgba(13,13,13,0.12),0_12px_24px_-8px_rgba(13,13,13,0.35)] lg:gap-4 lg:rounded-[28px] lg:px-7 lg:py-6"
     >
       <BrandStripes className="absolute top-0 right-0 h-full w-[60%] lg:w-[55%]" />
-      <div className="relative flex items-center">
-        <span className="flex min-w-0 flex-col">
-          <b className="font-display text-xl/6 tracking-[-0.02em] lg:text-2xl/7">{label}</b>
-          <span className="text-[13px] text-[#f4f1ec]/65 lg:text-sm">
-            <span className="hidden lg:inline">{date} · </span>
-            {time ? <>{time} · </> : null}
-            {count}
-          </span>
-        </span>
-      </div>
+      <b className="font-display relative text-xl/6 tracking-[-0.02em] lg:text-2xl/7">{label}</b>
       <div className="relative flex items-baseline gap-2">
         <b className="font-display text-5xl/[50px] font-extrabold tracking-[-0.04em] lg:text-6xl/[60px]">{kcal}</b>
         <span className="text-base font-bold text-[#f4f1ec]/70">
