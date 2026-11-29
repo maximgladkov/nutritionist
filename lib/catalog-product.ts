@@ -2,6 +2,7 @@ import type { Prisma } from "../generated/prisma/client";
 import {
   catalogNutrimentsHaveValues,
   decideCatalogSave,
+  energyMatchesMacros,
   mergeCatalogSearchResults,
   mergeProductSearch,
   pickNutriments,
@@ -29,6 +30,9 @@ import {
 } from "./open-food-facts.ts";
 import { prisma } from "./prisma.ts";
 
+export const ENERGY_MISMATCH_ERROR =
+  "These calories don't add up from the protein, carbs and fat. Check the values per 100 g or 100 ml on the label.";
+
 const BARCODE_IGNORED_WARNING =
   "Barcode was omitted because it was not a valid GTIN. Do not invent a barcode. If none is clearly readable, save and log by name.";
 
@@ -38,6 +42,9 @@ export type ResolvedProductLookup =
 
 export type SaveCatalogProductInput = {
   barcode?: string;
+  // True for foods whose calories come mostly from something other than protein, carbs and fat
+  // (alcohol, vinegar), which the energy check would otherwise reject.
+  caloriesNotFromMacros?: boolean;
   brands?: string;
   createdByUserId: string;
   name: string;
@@ -135,6 +142,9 @@ export async function saveCatalogProduct(input: SaveCatalogProductInput): Promis
   const nutriments = pickNutriments(input.nutriments);
   if (!catalogNutrimentsHaveValues(nutriments)) {
     return { error: "Nutrition per 100g or 100ml is required.", status: "invalid" };
+  }
+  if (!input.caloriesNotFromMacros && !energyMatchesMacros(nutriments)) {
+    return { error: ENERGY_MISMATCH_ERROR, status: "invalid" };
   }
 
   const barcode = resolvedBarcode.barcode;

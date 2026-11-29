@@ -12,6 +12,8 @@ Object.assign(process.env, {
   BLOB_READ_WRITE_TOKEN: "",
   DATABASE_URL: url,
   NODE_ENV: "test",
+  // Barcode misses must not reach the real Open Food Facts API from tests.
+  OFF_LIVE_LOOKUP: "0",
   PRISMA_ACCELERATE_URL: "",
   PRISMA_DATABASE_URL: "",
   TELEGRAM_BOT_TOKEN: "",

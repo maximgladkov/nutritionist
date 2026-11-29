@@ -26,6 +26,8 @@ const OFTEN_LIMIT = 8;
 const saveFoodSchema = z.object({
   barcode: z.string().trim().min(1).optional(),
   brand: z.string().trim().max(200).optional(),
+  // Alcohol, vinegar and the like, whose calories don't come from protein, carbs and fat.
+  caloriesNotFromMacros: z.boolean().optional(),
   name: z.string().trim().min(1).max(200),
   nutrimentsPer100g: nutrimentsInputSchema,
   photos: z
@@ -207,6 +209,7 @@ export const foodRoutes: RouteDefinition[] = [
       const result = await saveCatalogProduct({
         barcode: body.barcode,
         brands: body.brand,
+        caloriesNotFromMacros: body.caloriesNotFromMacros,
         createdByUserId: user.id,
         name: body.name,
         nutriments: body.nutrimentsPer100g,

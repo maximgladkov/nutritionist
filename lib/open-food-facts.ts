@@ -41,6 +41,7 @@ type SearchOptions = LookupOptions & {
 };
 
 export const offCatalog = {
+  fetchLive: fetchAndStoreLiveProduct,
   findByBarcode: findLocalProductByBarcode,
   searchByName: searchLocalProductsByName,
 };
@@ -57,6 +58,10 @@ export async function getProductByBarcode(
   const local = await offCatalog.findByBarcode(normalizedBarcode, options.country);
   if (local) {
     return { found: true, product: local };
+  }
+  const live = await offCatalog.fetchLive(normalizedBarcode, options);
+  if (live) {
+    return { found: true, product: live };
   }
   return { found: false, barcode: normalizedBarcode };
 }
@@ -90,6 +95,28 @@ async function findLocalProductByBarcode(
 ): Promise<Product | null> {
   const { findOffProductByBarcode } = await import("./off-product-store.ts");
   return findOffProductByBarcode(barcode, country);
+}
+
+async function fetchAndStoreLiveProduct(
+  barcode: string,
+  options: LookupOptions,
+): Promise<Product | null> {
+  const { fetchOffProductLive, liveLookupEnabled } = await import("./off-live.ts");
+  if (!liveLookupEnabled()) {
+    return null;
+  }
+  const slim = await fetchOffProductLive(barcode, options.signal);
+  if (!slim) {
+    return null;
+  }
+  const { upsertOffProduct } = await import("./off-product-store.ts");
+  try {
+    return await upsertOffProduct(slim, options.country);
+  } catch (error) {
+    console.error("Could not save a live Open Food Facts product", barcode, error);
+    const { offSlimToProduct } = await import("./off-product-store.ts");
+    return offSlimToProduct(slim, options.country);
+  }
 }
 
 async function searchLocalProductsByName(

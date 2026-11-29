@@ -78,9 +78,11 @@ describe("listCountries", () => {
 
 describe("getProductByBarcode", () => {
   const originalFind = offCatalog.findByBarcode;
+  const originalFetchLive = offCatalog.fetchLive;
 
   afterEach(() => {
     offCatalog.findByBarcode = originalFind;
+    offCatalog.fetchLive = originalFetchLive;
     mock.restoreAll();
   });
 
@@ -98,14 +100,26 @@ describe("getProductByBarcode", () => {
     assert.equal(fetchMock.mock.callCount(), 0);
   });
 
-  it("returns not found on a local miss without fetching", async () => {
+  it("returns not found when neither our copy nor Open Food Facts has it", async () => {
     offCatalog.findByBarcode = async () => null;
-    const fetchMock = mock.method(globalThis, "fetch", async () => {
-      throw new Error("should not fetch");
-    });
+    const asked: string[] = [];
+    offCatalog.fetchLive = async (barcode) => {
+      asked.push(barcode);
+      return null;
+    };
     const result = await getProductByBarcode("00000000");
     assert.deepEqual(result, { found: false, barcode: "00000000" });
-    assert.equal(fetchMock.mock.callCount(), 0);
+    assert.deepEqual(asked, ["00000000"]);
+  });
+
+  it("asks Open Food Facts live when our copy misses the barcode", async () => {
+    offCatalog.findByBarcode = async () => null;
+    offCatalog.fetchLive = async () => product("protein clear drink", "4335619129849");
+    const result = await getProductByBarcode("4335619129849");
+    assert.equal(result.found, true);
+    if (result.found) {
+      assert.equal(result.product.name, "protein clear drink");
+    }
   });
 
   it("rejects invalid barcodes without fetching", async () => {

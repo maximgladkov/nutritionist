@@ -77,16 +77,19 @@ export function extractLocalizedNames(product: Record<string, unknown>): Record<
   return names;
 }
 
+// `allowlist` limits which countries' products are kept; null keeps the product whatever its
+// countries (a live lookup of a barcode someone just scanned).
 export function slimOffDocument(
   product: Record<string, unknown>,
-  allowlist: string[],
+  allowlist: string[] | null,
 ): SlimOffProduct | null {
   const barcode = normalizeCode(product.code);
   if (!barcode || !isValidBarcode(barcode)) {
     return null;
   }
-  const countryCodes = intersectCountryCodes(countryTagsToIsoCodes(product.countries_tags), allowlist);
-  if (countryCodes.length === 0) {
+  const productCountries = countryTagsToIsoCodes(product.countries_tags);
+  const countryCodes = allowlist === null ? productCountries : intersectCountryCodes(productCountries, allowlist);
+  if (allowlist !== null && countryCodes.length === 0) {
     return null;
   }
   const names = extractLocalizedNames(product);

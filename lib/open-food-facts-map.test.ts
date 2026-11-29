@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mapProduct } from "./open-food-facts-map.ts";
+import { correctKilojoulesAsKcal, extractProductNutriments, mapProduct } from "./open-food-facts-map.ts";
 
 describe("mapProduct", () => {
   it("maps nutriments, countries, and prefers image_small_url", () => {
@@ -111,5 +111,31 @@ describe("mapProduct", () => {
       image_url: "https://example.com/nutella.jpg",
     });
     assert.equal(product.imageUrl, "https://example.com/nutella.jpg");
+  });
+});
+
+describe("correctKilojoulesAsKcal", () => {
+  it("converts kilojoules typed into the kcal field", () => {
+    // "Corazones melocotón": 1,428 is the kJ value; 5 g protein and 79 g carbs make 336 kcal.
+    const corrected = correctKilojoulesAsKcal({ carbohydrates100g: 79, energyKcal100g: 1428, fat100g: 0, proteins100g: 5 });
+    assert.equal(corrected.energyKcal100g, 341.3);
+  });
+
+  it("leaves correct values alone", () => {
+    const nutella = { carbohydrates100g: 57.5, energyKcal100g: 539, fat100g: 30.9, proteins100g: 6.3 };
+    assert.deepEqual(correctKilojoulesAsKcal(nutella), nutella);
+  });
+
+  it("leaves alcohol and incomplete values alone", () => {
+    const wine = { carbohydrates100ml: 2.5, energyKcal100ml: 85, fat100ml: 0, proteins100ml: 0.1 };
+    assert.deepEqual(correctKilojoulesAsKcal(wine), wine);
+    assert.deepEqual(correctKilojoulesAsKcal({ energyKcal100g: 1428, proteins100g: 5 }), { energyKcal100g: 1428, proteins100g: 5 });
+  });
+
+  it("is applied when mapping Open Food Facts products", () => {
+    const nutriments = extractProductNutriments({
+      nutriments: { "carbohydrates_100g": 79, "energy-kcal_100g": 1428, "fat_100g": 0, "proteins_100g": 5 },
+    });
+    assert.equal(nutriments.energyKcal100g, 341.3);
   });
 });
