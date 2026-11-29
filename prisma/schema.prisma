@@ -795,6 +795,11 @@ model MealShare {
   label     MealLabel
   // [{ name, brand, barcode, amount, unit, nutrimentsPer100g }]
   items     Json
+  // When the meal was eaten, as it was when shared. Null for shares made before this was kept.
+  eatenAt   DateTime? @db.Timestamptz
+  // The meal's photos when it was shared (MealPhoto ids, in order). The share page shows those
+  // still on the meal, so removing one hides it and photos added later never show.
+  photoIds  String[]  @default([])
   createdAt DateTime  @default(now())
 
   @@index([userId])

@@ -32,7 +32,8 @@ export function AppShell({
     return children;
   }
 
-  if (pathname.startsWith("/g/")) {
+  // Public pages behind shared links (group invites, shared meals) stand on their own.
+  if (pathname.startsWith("/g/") || pathname.startsWith("/m/")) {
     return children;
   }
 

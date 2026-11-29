@@ -88,3 +88,13 @@ export function appInviteLink(token: string): string {
 export function appGroupsLink(): string {
   return `${APP_SCHEME}groups`;
 }
+
+// Opens a shared meal in the app, where you can add its foods to your own diary.
+export function appSharedMealLink(token: string): string {
+  return `${APP_SCHEME}shared-meal/${encodeURIComponent(token)}`;
+}
+
+// Just opens the app (on Today).
+export function appHomeLink(): string {
+  return APP_SCHEME;
+}
