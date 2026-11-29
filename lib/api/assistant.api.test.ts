@@ -381,3 +381,23 @@ describe("assistant home card", () => {
     assert.deepEqual((await card()).map((m) => m.id), ["empty:2026-03-10"]);
   });
 });
+
+describe("reply timings", () => {
+  it("are logged for the signed-in person, and only in the shape the app sends", async () => {
+    const me = await signIn("timing@example.com");
+    const logged: string[] = [];
+    const original = console.info;
+    console.info = (line: string) => void logged.push(line);
+    try {
+      const marks = { done: 2400, firstText: 2100, sent: 300, turnStarted: 900 };
+      const ok = await api("POST", "/assistant/timings", { body: { marks, sessionId: "wrun_x", turnId: "turn_1" }, token: me.accessToken });
+      assert.equal(ok.status, 200, JSON.stringify(ok.body));
+      const line = JSON.parse(logged.find((entry) => entry.includes("reply-timing")) ?? "{}");
+      assert.deepEqual(line, { marks, sessionId: "wrun_x", turnId: "turn_1", type: "reply-timing", userId: me.userId });
+      assert.equal((await api("POST", "/assistant/timings", { body: { marks: { sent: -1 } }, token: me.accessToken })).status, 400);
+      assert.equal((await api("POST", "/assistant/timings", { body: { marks } })).status, 401);
+    } finally {
+      console.info = original;
+    }
+  });
+});
