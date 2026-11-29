@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   catalogNutrimentsHaveValues,
   decideCatalogSave,
+  energyMatchesMacros,
   mergeCatalogSearchResults,
   mergeProductSearch,
   pickNutriments,
@@ -91,6 +92,40 @@ describe("preferProduct", () => {
   it("returns undefined when neither source has the product", () => {
     assert.equal(preferProduct(undefined, undefined), undefined);
   });
+
+  it("uses Open Food Facts over a custom entry whose calories don't add up", () => {
+    // The Freeway protein drink saved from a misread label: 18 kcal from 0 g of everything.
+    const catalog = product("4335619129849", "Lidl drink", { carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 0 });
+    const off = product("4335619129849", "protein clear drink", { carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 4 });
+    assert.deepEqual(preferProduct(catalog, off), { product: off, source: "open-food-facts" });
+  });
+
+  it("keeps a custom entry whose calories don't add up when Open Food Facts has nothing better", () => {
+    const catalog = product("111", "Custom", { carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 0 });
+    assert.deepEqual(preferProduct(catalog, product("111", "Off")), { product: catalog, source: "custom-catalog" });
+  });
+});
+
+describe("energyMatchesMacros", () => {
+  it("rejects calories that protein, carbs and fat can't account for", () => {
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 0 }), false);
+    assert.equal(energyMatchesMacros({ carbohydrates100ml: 1, energyKcal100ml: 120, fat100ml: 0, proteins100ml: 2 }), false);
+  });
+
+  it("accepts real labels", () => {
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 4 }), true);
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 57.5, energyKcal100g: 539, fat100g: 30.9, proteins100g: 6.3 }), true);
+    // Fibre counts: psyllium husk.
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 10, energyKcal100g: 200, fat100g: 0, fiber100g: 80, proteins100g: 2 }), true);
+    // Sweeteners add up to more than the label, which is fine.
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 99, energyKcal100g: 0, fat100g: 0, proteins100g: 0 }), true);
+  });
+
+  it("can't judge without all three macros or with very few calories", () => {
+    assert.equal(energyMatchesMacros({ energyKcal100g: 250 }), true);
+    assert.equal(energyMatchesMacros({ energyKcal100g: 120, proteins100g: 8 }), true);
+    assert.equal(energyMatchesMacros({ carbohydrates100g: 0, energyKcal100g: 4, fat100g: 0, proteins100g: 0 }), true);
+  });
 });
 
 describe("decideCatalogSave", () => {
@@ -109,6 +144,11 @@ describe("decideCatalogSave", () => {
       action: "update",
       product: catalog,
     });
+  });
+
+  it("updates a custom catalog product whose calories don't add up", () => {
+    const catalog = product("111", "Custom", { carbohydrates100g: 0, energyKcal100g: 18, fat100g: 0, proteins100g: 0 });
+    assert.deepEqual(decideCatalogSave(catalog, undefined), { action: "update", product: catalog });
   });
 
   it("skips saving when Open Food Facts already has nutrition", () => {

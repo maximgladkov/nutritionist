@@ -5,6 +5,7 @@ import {
   pickProductName,
   preferredLanguageForCountry,
 } from "./open-food-facts-name.ts";
+import type { SlimOffProduct } from "./off-import.ts";
 import type { Product } from "./open-food-facts-map.ts";
 import { prisma, usingAccelerate } from "./prisma.ts";
 import {
@@ -54,6 +55,32 @@ export async function findOffProductByBarcode(
   if (!row) {
     return null;
   }
+  return offRowToProduct(row, country);
+}
+
+// Saves a product fetched live from Open Food Facts, so the next lookup of it is local.
+export async function upsertOffProduct(slim: SlimOffProduct, country?: string): Promise<Product> {
+  const data = {
+    allergens: slim.allergens,
+    brands: slim.brands,
+    countryCodes: slim.countryCodes,
+    imageUrl: slim.imageUrl,
+    ingredients: slim.ingredients,
+    lastModifiedAt: slim.lastModifiedAt,
+    name: slim.name,
+    names: slim.names,
+    novaGroup: slim.novaGroup,
+    nutriments: slim.nutriments as Prisma.InputJsonValue,
+    nutriscoreGrade: slim.nutriscoreGrade,
+    quantity: slim.quantity,
+    searchSource: slim.searchSource,
+    servingSize: slim.servingSize,
+  };
+  const row = await prisma.offProduct.upsert({
+    create: { barcode: slim.barcode, ...data },
+    update: data,
+    where: { barcode: slim.barcode },
+  });
   return offRowToProduct(row, country);
 }
 
@@ -121,6 +148,11 @@ function countryFirstSql(country: string | undefined): Prisma.Sql {
     return Prisma.empty;
   }
   return Prisma.sql`(${iso} = ANY("countryCodes")) DESC,`;
+}
+
+// A live-fetched product as returned to callers, for when saving it failed.
+export function offSlimToProduct(slim: SlimOffProduct, country?: string): Product {
+  return offRowToProduct({ ...slim, nutriments: slim.nutriments as Prisma.JsonValue }, country);
 }
 
 function offRowToProduct(row: OffProductRow, country?: string): Product {
