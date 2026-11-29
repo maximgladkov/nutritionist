@@ -341,9 +341,23 @@ export async function groundRecipeItems(items: readonly MealItemInput[], country
       unit: item.unit,
     };
   });
+  // A plain food the recipe names exactly ("Брокколи", "olive oil") is settled from the catalogue
+  // here, with no network: only the rest pay for the embedding and the AI's pick (about a second).
+  const lang = basicFoodLang(locale);
+  const direct = foods.map((food) => (food.brand?.trim() ? null : directBasicMatch(food, basicCandidatesFor(food, lang).exact)));
+  const searched = foods.flatMap((food, index) => (direct[index] ? [] : [food]));
   let drafts: DraftItem[];
   try {
-    drafts = await groundFoods(foods, country, locale);
+    const found = searched.length > 0 ? await groundFoods(searched, country, locale) : [];
+    let next = 0;
+    drafts = await Promise.all(
+      foods.map((food, index) => {
+        const match = direct[index];
+        if (!match) return Promise.resolve(found[next++]!);
+        const unit = food.unit === "serving" ? match.unit : food.unit;
+        return catalogItem(match.id, food.amount, unit, "catalog", [], country, locale);
+      }),
+    );
   } catch (error) {
     console.warn("api: recipe grounding unavailable", error);
     return [...items];

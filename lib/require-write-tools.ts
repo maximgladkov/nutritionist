@@ -188,6 +188,24 @@ export function appendAppLanguageReminder(prompt: LanguageModelV4Prompt): Langua
   return next;
 }
 
+// In the app an idea for a meal is a recipe to save and cook, and food goes in the diary once it's
+// eaten. suggest_meal (a card with an Add button) stays only for a dish picked from a menu photo, so
+// it's offered while a photo is among the recent messages. Told this in words, the model still
+// copied the meal cards earlier in a chat.
+export const MEAL_CARD_TOOL = "suggest_meal";
+
+export function withoutMealCards(params: LanguageModelV4CallOptions): LanguageModelV4CallOptions {
+  const tools = params.tools;
+  if (!tools?.some((tool) => tool.name === MEAL_CARD_TOOL) || !isInApp(params.prompt)) {
+    return params;
+  }
+  const photo = params.prompt.some((message) => message.role === "user" && message.content.some((part) => part.type === "file"));
+  if (photo) {
+    return params;
+  }
+  return { ...params, tools: tools.filter((tool) => tool.name !== MEAL_CARD_TOOL) };
+}
+
 function isInApp(prompt: LanguageModelV4Prompt): boolean {
   return prompt.some((message) => message.role === "system" && message.content.includes(APP_INSTRUCTIONS_HEADING));
 }
@@ -261,7 +279,7 @@ export function createRequireWriteToolsMiddleware(options?: {
         const plan = resolveCategories(params.prompt, classify, classified);
         plan.catch(() => undefined);
         pending.set(prompt, plan);
-        return { ...params, prompt };
+        return withoutMealCards({ ...params, prompt });
       }
       const resolved = await resolveCategories(params.prompt, classify, classified);
       const prompt = appendAppLanguageReminder(
@@ -269,9 +287,9 @@ export function createRequireWriteToolsMiddleware(options?: {
       );
       const policy = writeToolPolicy({ categories: resolved.categories, params: { ...params, prompt } });
       if (!policy.shouldRequire) {
-        return { ...params, prompt };
+        return withoutMealCards({ ...params, prompt });
       }
-      return { ...params, prompt, toolChoice: { type: "required" } };
+      return withoutMealCards({ ...params, prompt, toolChoice: { type: "required" } });
     },
     async wrapGenerate({ doGenerate, params: given, model }) {
       const waiting = pending.get(given.prompt);

@@ -15,6 +15,7 @@ import {
   lastUserHasMedia,
   shouldRetryRequiredTools,
   toolNamesAfterLastUser,
+  withoutMealCards,
   writeToolPolicy,
 } from "./require-write-tools.ts";
 import { formatToolCategoriesContext } from "./tool-categories.ts";
@@ -599,5 +600,34 @@ describe("loops", () => {
   it("saying yes to a card answers the turn, with no filler calls after it", () => {
     const prompt = afterCalls(["meal"], "Давай, добавь", [{ input: '{"cardId":"x"}', toolName: "add_suggested_meal" }]);
     assert.equal(writeToolPolicy({ categories: ["meal"], params: params(prompt) }).shouldRequire, false);
+  });
+});
+
+describe("withoutMealCards", () => {
+  const cardTools: LanguageModelV4CallOptions["tools"] = ["suggest_meal", "suggest_recipe", "add_suggested_meal"].map((name) => ({
+    description: name,
+    inputSchema: { type: "object" },
+    name,
+    type: "function" as const,
+  }));
+  const inApp = (withPhoto: boolean): LanguageModelV4Prompt => [{ content: APP_INSTRUCTIONS, role: "system" }, ...userPrompt("Что ты предлагаешь?", withPhoto)];
+  const names = (params: LanguageModelV4CallOptions) => (params.tools ?? []).map((tool) => tool.name);
+
+  it("leaves a recipe as the only way to give an idea in the app, but still adds a card said yes to", () => {
+    assert.deepEqual(names(withoutMealCards({ prompt: inApp(false), tools: cardTools })), ["suggest_recipe", "add_suggested_meal"]);
+  });
+
+  it("keeps the meal card for a dish picked from a menu photo", () => {
+    assert.deepEqual(names(withoutMealCards({ prompt: inApp(true), tools: cardTools })), ["suggest_meal", "suggest_recipe", "add_suggested_meal"]);
+  });
+
+  it("changes nothing outside the app", () => {
+    assert.deepEqual(names(withoutMealCards({ prompt: userPrompt("what should I eat?"), tools: cardTools })), ["suggest_meal", "suggest_recipe", "add_suggested_meal"]);
+  });
+
+  it("is applied to every model call in the app", async () => {
+    const middleware = createRequireWriteToolsMiddleware();
+    const transformed = await middleware.transformParams?.({ model: {} as LanguageModelV4, params: { prompt: inApp(false), tools: cardTools }, type: "stream" });
+    assert.deepEqual(names(transformed!), ["suggest_recipe", "add_suggested_meal"]);
   });
 });
