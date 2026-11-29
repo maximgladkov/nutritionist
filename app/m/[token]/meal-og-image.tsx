@@ -101,6 +101,21 @@ function kcalText(value: number | null): string {
   return value === null ? "—" : String(Math.round(value));
 }
 
+// Satori has no real baseline alignment, so text of two sizes is aligned by its box bottoms and the
+// smaller one lifted by the gap between their baselines. With line-height 1, a font's baseline sits
+// this far above the box bottom, as a share of the font size (from each TTF's hhea ascender,
+// descender and units per em): (1 - (ascender - descender) / em) / 2 - descender / em.
+const BASELINE_FROM_BOTTOM = {
+  Inter: (1 - (1984 + 494) / 2048) / 2 + 494 / 2048,
+  Manrope: (1 - (2132 + 600) / 2000) / 2 + 600 / 2000,
+} as const;
+
+type FontSize = { readonly font: keyof typeof BASELINE_FROM_BOTTOM; readonly size: number };
+
+function baselineLift(big: FontSize, small: FontSize): number {
+  return BASELINE_FROM_BOTTOM[big.font] * big.size - BASELINE_FROM_BOTTOM[small.font] * small.size;
+}
+
 function Dot({ color, size }: { readonly color: string; readonly size: number }) {
   return <div style={{ background: color, borderRadius: 999, display: "flex", height: size, width: size }} />;
 }
@@ -133,9 +148,20 @@ function FoodRow({ food, first, i18n, unit }: { readonly first: boolean; readonl
           ))}
         </div>
       </div>
-      <div style={{ alignItems: "baseline", display: "flex", fontFamily: "Inter", fontSize: 34, gap: 6, whiteSpace: "nowrap" }}>
-        {kcalText(food.kcal)}
-        <span style={{ color: "rgba(13,13,13,0.55)", fontFamily: "Manrope", fontSize: 20, fontWeight: 700 }}>{unit}</span>
+      <div style={{ alignItems: "flex-end", display: "flex", gap: 6, whiteSpace: "nowrap" }}>
+        <span style={{ fontFamily: "Inter", fontSize: 34, lineHeight: 1 }}>{kcalText(food.kcal)}</span>
+        <span
+          style={{
+            color: "rgba(13,13,13,0.55)",
+            fontFamily: "Manrope",
+            fontSize: 20,
+            fontWeight: 700,
+            lineHeight: 1,
+            marginBottom: baselineLift({ font: "Inter", size: 34 }, { font: "Manrope", size: 20 }),
+          }}
+        >
+          {unit}
+        </span>
       </div>
     </div>
   );
@@ -219,7 +245,7 @@ export async function renderMealImage(token: string): Promise<ImageResponse> {
             )}
           </div>
         </div>
-        <div style={{ alignItems: "baseline", display: "flex", gap: 14, marginTop: 10 }}>
+        <div style={{ alignItems: "flex-end", display: "flex", gap: 14, marginTop: 10 }}>
           <div
             style={{
               backgroundClip: "text",
@@ -235,7 +261,18 @@ export async function renderMealImage(token: string): Promise<ImageResponse> {
           >
             {String(kcal)}
           </div>
-          <div style={{ color: "#e0c8a7", display: "flex", fontFamily: "Inter", fontSize: 44 }}>{kcalUnit}</div>
+          <div
+            style={{
+              color: "#e0c8a7",
+              display: "flex",
+              fontFamily: "Inter",
+              fontSize: 44,
+              lineHeight: 1,
+              marginBottom: baselineLift({ font: "Inter", size: kcalSize }, { font: "Inter", size: 44 }),
+            }}
+          >
+            {kcalUnit}
+          </div>
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
           {(
@@ -305,9 +342,12 @@ export async function renderMealImage(token: string): Promise<ImageResponse> {
           color: "#0d0d0d",
           display: "flex",
           flexDirection: "column",
-          padding: "10px 30px 80px",
+          padding: "10px 30px 0",
           position: "absolute",
           right: 40,
+          // Always runs off the bottom edge, whatever the number of foods; its lower corners stay out
+          // of frame.
+          bottom: -40,
           top: photos.length > 0 ? 282 : 64,
           width: 560,
         }}

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { findShare, sharedMealPhotoPath, sharedMealPhotos, toShareView } from "@/lib/api/routes/meal-shares";
+import { byWeight } from "@/lib/food-weight";
 import { resolveLocale, type Locale } from "@/lib/i18n/locales";
 
 // What the shared meal page (app/m/[token]) and its link preview image show.
@@ -59,7 +60,7 @@ export const loadSharedMeal = cache(async (token: string): Promise<SharedMealPag
   const eatenAt = share.eatenAt ?? share.createdAt;
   return {
     eatenAt: eatenAt.toISOString(),
-    foods: view.items.map((item) => ({
+    foods: byWeight(view.items).map((item) => ({
       amount: item.amount,
       brand: item.brand,
       carbs: item.metrics?.carbohydrates ?? null,
