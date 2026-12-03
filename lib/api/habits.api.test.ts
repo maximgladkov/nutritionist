@@ -87,6 +87,14 @@ describe("habits", () => {
     assert.equal(result.body.habit.startedOn, today);
   });
 
+  it("keeps the start day of a habit made offline and sent days later", async () => {
+    const started = shiftYmd(today, -5);
+    const result = await start(kira, { id: "habit-offline-1", preset: "read", startedOn: started });
+    assert.equal(result.body.habit.startedOn, started);
+    assert.equal((await answer(kira, "habit-offline-1", started, true)).status, 200);
+    await api("DELETE", "/me/habits/habit-offline-1", { token: kira.accessToken });
+  });
+
   it("stores an answer and changes it when sent again", async () => {
     const first = await answer(kira, "habit-alcohol-1", today, true);
     assert.equal(first.status, 200, JSON.stringify(first.body));

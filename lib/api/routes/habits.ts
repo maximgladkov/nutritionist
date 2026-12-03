@@ -31,6 +31,8 @@ export const HABIT_PRESETS = {
 
 export const DEFAULT_CHECK_IN = "21:00";
 const MAX_ACTIVE_HABITS = 30;
+// How long the app keeps queued changes (its mutation cache age).
+const OFFLINE_DAYS = 14;
 
 const presetSchema = z.enum(Object.keys(HABIT_PRESETS) as [keyof typeof HABIT_PRESETS, ...(keyof typeof HABIT_PRESETS)[]]);
 const idSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Use a habit id from the app.");
@@ -174,9 +176,12 @@ export const habitRoutes: RouteDefinition[] = [
       if (!preset && (!body.name || !body.emoji)) throw invalid("Give the habit a name and an emoji.");
       const direction = preset ? HABIT_PRESETS[preset] : (body.direction ?? "build");
       const today = await todayFor(user.id);
-      // A day either side of the server's today, for phones a time zone away.
+      // The phone's day it was started: up to two weeks back, for a habit made offline and sent
+      // late (answers for those days follow it), or a day ahead for a phone a time zone away.
       const startedOn =
-        body.startedOn && body.startedOn >= shiftYmd(today, -1) && body.startedOn <= shiftYmd(today, 1) ? body.startedOn : today;
+        body.startedOn && body.startedOn >= shiftYmd(today, -OFFLINE_DAYS) && body.startedOn <= shiftYmd(today, 1)
+          ? body.startedOn
+          : today;
       const active = await prisma.habit.count({ where: { stoppedAt: null, userId: user.id } });
       if (active >= MAX_ACTIVE_HABITS) throw invalid(`Track up to ${MAX_ACTIVE_HABITS} habits at a time.`);
       const last = await prisma.habit.aggregate({ _max: { position: true }, where: { userId: user.id } });
