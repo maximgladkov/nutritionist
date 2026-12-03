@@ -222,6 +222,14 @@ export async function mergeUsers(survivorId: string, absorbedId: string): Promis
       where: { userId: absorbedId },
       data: { userId: survivorId },
     });
+    await tx.habit.updateMany({
+      where: { userId: absorbedId },
+      data: { userId: survivorId },
+    });
+    await tx.habitCheckin.updateMany({
+      where: { userId: absorbedId },
+      data: { userId: survivorId },
+    });
     const survivorReminderLabels = new Set(
       (
         await tx.mealReminder.findMany({

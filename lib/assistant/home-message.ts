@@ -64,6 +64,10 @@ function view(row: Pick<AssistantAction, "id" | "payload">): HomeMessage {
 const TOPICS: Record<string, HomeTopic> = {
   chat: "reminders",
   dish: "ideas",
+  habit_checkin: "reminders",
+  habit_streak: "cheer",
+  habit_week: "cheer",
+  habit_yesterday: "reminders",
   empty: "reminders",
   hello: "ideas",
   kcal_left: "ideas",
@@ -207,6 +211,9 @@ export async function homeMessage(
       const accepted = written.slice(0, 3).flatMap((words) => {
         const text = used.has(words.fact) ? null : acceptWords(words, texts, info.name, needsNumber(facts[words.fact]?.key ?? ""));
         if (text === null || namesWrongMeal(text, info.next)) return [];
+        // A coach's comment is quoted exactly or not at all.
+        const quote = facts[words.fact]?.quote;
+        if (quote && !text.includes(quote)) return [];
         used.add(words.fact);
         return [{ fact: facts[words.fact]!, text }];
       });

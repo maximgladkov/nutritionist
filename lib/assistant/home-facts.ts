@@ -14,6 +14,7 @@ import { frequentFoods, type FrequentFood } from "./frequent-foods.ts";
 import { coverage } from "./home-card.ts";
 import { dayInWords, mealNamed, nextMeal, type MainMeal } from "./home-day.ts";
 import { dayFlags, type ServingFood } from "./home-flags.ts";
+import { loadHabitFacts } from "./home-habits.ts";
 import { coverageWords, dayCount, MEAL_FOR, num, ruDaysOf, ruWord, tenth, ukDaysOf, upperFirst, type Plain } from "./home-plain.ts";
 
 export type HomeMood = "happy" | "idle" | "thinking";
@@ -31,6 +32,8 @@ export type HomeFact = {
   // What to say without the model, in the middle of a sentence after a name; null when only it can.
   // What to show when no model words it; null for facts only the model can use.
   plain: Plain | null;
+  // Words that must appear exactly as given (a human coach's comment), or the message is dropped.
+  quote?: string;
   text: string;
 };
 
@@ -132,13 +135,23 @@ function servingOf(food: FrequentFood): ServingFood[] {
   }
 }
 
+// The longest coach comment the home message quotes in full; longer ones are only mentioned.
+const COMMENT_QUOTE_MAX = 90;
+
+// The hour the evening habit check-in opens ("21:00" by default), from their preferences.
+function readCheckIn(preferences: unknown): number {
+  const value = (preferences as { habitCheckIn?: unknown } | null)?.habitCheckIn;
+  const match = typeof value === "string" ? /^(\d{2}):\d{2}$/.exec(value) : null;
+  return match ? Number(match[1]) : 21;
+}
+
 export async function loadHomeFacts(userId: string, now: Date): Promise<HomeFacts> {
   const { goals, timezone, today } = await readSummaryContext(userId, now);
   const clock = getZonedParts(now, timezone);
   const { hour } = clock;
-  const [user, profile, progress, comments, history, foods, kept, usual, badgeViews, weights, activity, words, latestItem, logged] = await Promise.all([
+  const [user, profile, progress, comments, history, foods, kept, usual, badgeViews, weights, activity, words, latestItem, logged, habits] = await Promise.all([
     prisma.user.findUnique({ select: { name: true }, where: { id: userId } }),
-    prisma.userProfile.findUnique({ select: { goalWeightKg: true }, where: { userId } }),
+    prisma.userProfile.findUnique({ select: { goalWeightKg: true, preferences: true }, where: { userId } }),
     loadTodayNutritionProgress(userId, now),
     prisma.groupMessage.findMany({
       orderBy: { createdAt: "desc" },
@@ -155,6 +168,7 @@ export async function loadHomeFacts(userId: string, now: Date): Promise<HomeFact
     recentWords(userId, now),
     prisma.mealItem.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true }, where: { meal: { userId } } }),
     listMeals({ userId, ...localDayRange(now, timezone) }),
+    loadHabitFacts(userId, today),
   ]);
   const todays = logged.meals
     .filter((meal) => meal.items.length > 0)
@@ -516,7 +530,35 @@ export async function loadHomeFacts(userId: string, now: Date): Promise<HomeFact
   if (comment) {
     const from = firstName(comment.fromUser.name) ?? "their coach";
     const count = comments.length === 1 ? "a comment" : `${comments.length} comments`;
-    add(`comments:${comments.length}`, 90, "idle", `${from} (their human coach, a different person from you) left ${count} on today: "${comment.body.slice(0, 160)}"`, {
+    const body = comment.body.trim().replace(/\s+/gu, " ");
+    // Short enough to quote in full: their coach's own words, never reworded.
+    const quote = body.length <= COMMENT_QUOTE_MAX ? body : null;
+    const plainFrom = (yours: string) => (from === "their coach" ? yours : from);
+    if (quote) {
+      facts.push({
+        key: `comments:${comments.length}`,
+        mood: "idle",
+        plain: {
+          en: `${plainFrom("your coach")} wrote: “${quote}”`,
+          es: `${plainFrom("tu coach")} escribió: «${quote}»`,
+          de: `${plainFrom("dein Coach")} schreibt: „${quote}“`,
+          fr: `${plainFrom("ton coach")} a écrit : « ${quote} »`,
+          it: `${plainFrom("il tuo coach")} ha scritto: «${quote}»`,
+          nl: `${plainFrom("je coach")} schreef: “${quote}”`,
+          pl: `${plainFrom("trener")} pisze: „${quote}”`,
+          pt: `${plainFrom("seu coach")} escreveu: “${quote}”`,
+          ru: `${plainFrom("твой коуч")} пишет: «${quote}»`,
+          tr: `${plainFrom("koçun")} yazdı: “${quote}”`,
+          uk: `${plainFrom("тренер")} пише: «${quote}»`,
+          ja: `${plainFrom("コーチ")}より：「${quote}」`,
+          ko: `${plainFrom("코치")}: “${quote}”`,
+        },
+        quote,
+        score: 90,
+        text: `${from} (their human coach, a different person from you) left ${count} on today. Quote it word for word in quotation marks, exactly as written, without translating, shortening or rewording it, and say who wrote it: "${quote}"`,
+      });
+    } else {
+      add(`comments:${comments.length}`, 90, "idle", `${from} (their human coach, a different person from you) left ${count} on today. It's too long to quote, so say it's waiting for them and who it's from; don't sum it up or reword it.`, {
       en: `there's ${count} from ${from === "their coach" ? "your coach" : from} on your day.`,
       es: `hay ${comments.length === 1 ? "un comentario" : `${comments.length} comentarios`} de ${from === "their coach" ? "tu coach" : from} sobre tu día.`,
       de: `es gibt ${comments.length === 1 ? "einen Kommentar" : `${comments.length} Kommentare`} von ${from === "their coach" ? "deinem Coach" : from} zu deinem Tag.`,
@@ -530,7 +572,32 @@ export async function loadHomeFacts(userId: string, now: Date): Promise<HomeFact
       uk: `${from === "their coach" ? "тренер" : from} коментує твій день${comments.length === 1 ? "" : ` (${comments.length} ${pluralForm("uk", comments.length, { few: "коментарі", many: "коментарів", one: "коментар", other: "коментаря" })})`}.`,
       ja: `${from === "their coach" ? "コーチ" : from}から今日の記録にコメントが${comments.length === 1 ? "" : `${comments.length}件`}届いています。`,
       ko: `오늘 기록에 ${from === "their coach" ? "코치" : from}의 댓글이 ${comments.length === 1 ? "있어요" : `${comments.length}개 있어요`}.`,
-    });
+      });
+    }
+  }
+
+  // Habits: a run kept up or a weekly goal reached is worth a word of cheer now and then; what's
+  // still unanswered, a gentle nudge (the app opens the cards itself, so it scores low).
+  if (habits) {
+    const checkIn = readCheckIn(profile?.preferences);
+    if (habits.best) {
+      const { days: run, name: habitName, milestone, record } = habits.best;
+      add(
+        "habit_streak",
+        record || milestone ? 60 : 38,
+        "happy",
+        `Their habit of ${habitName} has been kept ${run} planned days in a row${record ? ", their longest run yet" : ""}. Cheer them on; name the habit.`,
+        null,
+      );
+    }
+    if (habits.week) {
+      add("habit_week", 50, "happy", `They reached their weekly goal for ${habits.week.name}: ${habits.week.done} of ${habits.week.target} this week.`, null);
+    }
+    if (habits.openYesterday > 0 && hour < checkIn) {
+      add("habit_yesterday", 34, "idle", `${habits.openYesterday} of yesterday's habits are still unanswered in their habit check-in.`, null);
+    } else if (habits.openToday > 0 && hour >= checkIn) {
+      add("habit_checkin", 36, "idle", `Their evening habit check-in is open: ${habits.openToday} habits still to answer today.`, null);
+    }
   }
 
   if (usual) add("usual", 70, "idle", `They usually have ${usual.name} around this time (${usual.count} of the last 21 days) and haven't logged it today.`, {
@@ -613,7 +680,7 @@ export async function loadHomeFacts(userId: string, now: Date): Promise<HomeFact
     localTime: `${new Intl.DateTimeFormat("en", { timeZone: timezone, weekday: "long" }).format(now)}, ${clock.hour}:${String(clock.minute).padStart(2, "0")}`,
     name: firstName(user?.name),
     next,
-    stamp: [today, latestItem?.id ?? "", Math.round(eaten), comments.length].join("|"),
+    stamp: [today, latestItem?.id ?? "", Math.round(eaten), comments.length, habits?.answeredToday ?? 0].join("|"),
     today,
   };
 }

@@ -45,6 +45,8 @@ model User {
   savedMeals    SavedMeal[]
   mealShares    MealShare[]
   weightEntries WeightEntry[]
+  habits        Habit[]
+  habitCheckins HabitCheckin[]
   dailyActivity DailyActivity[]
   fatSecretConnection FatSecretConnection?
   ouraConnection OuraConnection?
@@ -1006,4 +1008,61 @@ model AppleSubscription {
   updatedAt             DateTime  @updatedAt
 
   @@index([userId, expiresAt])
+}
+
+enum HabitDirection {
+  build
+  quit
+}
+
+enum HabitFrequency {
+  daily
+  days
+  weekly
+}
+
+// A habit the person tracks: one of the app's presets (`preset`, with the name, question and
+// picture in the app) or their own (`name`, `emoji`). The id comes from the app, so a habit
+// made offline can be answered before it reaches the server.
+model Habit {
+  id          String         @id
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preset      String?
+  name        String?
+  emoji       String?
+  description String?
+  direction   HabitDirection
+  frequency   HabitFrequency
+  // Days of the week for `days`, 0 = Monday.
+  days        Int[]          @default([])
+  // Target for `weekly`.
+  perWeek     Int?
+  // The person's local day it was started, and the day its current schedule applies from:
+  // earlier days left unanswered aren't counted against the new schedule.
+  startedOn   String
+  scheduleFrom String
+  position    Int            @default(0)
+  // Stopped habits keep their answers but leave the lists.
+  stoppedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  checkins    HabitCheckin[]
+
+  @@index([userId, stoppedAt])
+}
+
+// One day's answer. `kept` is whether the habit was kept that day, already turned from the
+// card's yes or no (yes to "Smoked?" is not kept).
+model HabitCheckin {
+  habitId   String
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  kept      Boolean
+  updatedAt DateTime @updatedAt
+
+  @@id([habitId, date])
+  @@index([userId, date])
 }
