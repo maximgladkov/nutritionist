@@ -48,6 +48,8 @@ export const preferencesSchema = z
     // "pending" only on an account made by an app with the onboarding flow (see auth.ts), until
     // the person finishes it. Missing means there's nothing to walk through.
     onboarding: z.enum(["pending", "done"]),
+    // When the evening habit check-in opens, "21:00" in the person's time. Missing means 21:00.
+    habitCheckIn: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a HH:MM time."),
     // Kept when the plan lapses, so it comes back with an upgrade; the app shows the default meanwhile.
     theme: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "Choose a theme from the app."),
   })
@@ -55,7 +57,7 @@ export const preferencesSchema = z
   .strict();
 export type Preferences = z.infer<typeof preferencesSchema>;
 
-function readPreferences(value: unknown): Preferences {
+export function readPreferences(value: unknown): Preferences {
   const parsed = preferencesSchema.safeParse(value ?? {});
   return parsed.success ? parsed.data : {};
 }
