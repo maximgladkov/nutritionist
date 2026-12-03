@@ -433,3 +433,60 @@ describe("a home message they tapped", () => {
     assert.equal((await open(waiting.id)).status, 404);
   });
 });
+
+describe("habits and coach comments on the home message", () => {
+  async function trackAlcoholFree(days: number) {
+    const today = "2026-03-10";
+    const start = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    await prisma.habit.create({
+      data: { direction: "quit", frequency: "daily", id: "habit-home-alcohol", preset: "alcohol", scheduleFrom: start, startedOn: start, userId: session.userId },
+    });
+    for (let back = 0; back < days; back += 1) {
+      const date = new Date(Date.parse(`${today}T00:00:00Z`) - back * 86_400_000).toISOString().slice(0, 10);
+      await prisma.habitCheckin.create({ data: { date, habitId: "habit-home-alcohol", kept: true, userId: session.userId } });
+    }
+  }
+
+  async function coachSays(body: string) {
+    const group = await prisma.group.create({
+      data: { imageBlobPath: "", imageUrl: "", inviteToken: "home-test-token", name: "Lean by Spring", ownerId: other.userId },
+    });
+    await prisma.groupMember.createMany({
+      data: [
+        { groupId: group.id, role: "owner", userId: other.userId },
+        { groupId: group.id, role: "member", userId: session.userId },
+      ],
+    });
+    await prisma.user.update({ data: { name: "Elena Ruiz" }, where: { id: other.userId } });
+    await prisma.groupMessage.create({ data: { body, fromUserId: other.userId, groupId: group.id, targetDate: "2026-03-10", toUserId: session.userId } });
+  }
+
+  it("cheers a habit run with its name and length", async () => {
+    model(three);
+    await trackAlcoholFree(7);
+    await message();
+    assert.ok(
+      calls[0]!.facts.some((fact) => fact.includes("being alcohol-free has been kept 7 planned days in a row, their longest run yet")),
+      JSON.stringify(calls[0]!.facts),
+    );
+  });
+
+  it("gives the coach's comment to quote word for word, and drops words that change it", async () => {
+    await coachSays("Great protein today, keep the soy drink!");
+    model((input) => {
+      const fact = input.facts.findIndex((text) => text.includes("Quote it word for word"));
+      return [{ fact, text: "Kira, Elena says you did well on protein and should keep the soy." }];
+    });
+    const reworded = await message();
+    assert.equal(reworded.text, "Kira, Elena wrote: “Great protein today, keep the soy drink!”");
+  });
+
+  it("shows the model's words when they quote the coach exactly", async () => {
+    await coachSays("Great protein today, keep the soy drink!");
+    model((input) => {
+      const fact = input.facts.findIndex((text) => text.includes("Quote it word for word"));
+      return [{ fact, text: "Kira, Elena wrote: \"Great protein today, keep the soy drink!\"" }];
+    });
+    assert.equal((await message()).text, "Kira, Elena wrote: \"Great protein today, keep the soy drink!\"");
+  });
+});

@@ -8,6 +8,8 @@ import { listRecipes } from "../recipes.ts";
 import { listReminders } from "../reminders.ts";
 import { readSummaryContext } from "../summary.ts";
 import { shiftYmd } from "../timezone.ts";
+import { habitProgress, indexAnswers } from "../habit-schedule.ts";
+import { habitLabel } from "./home-habits.ts";
 import { listUserProducts } from "../user-products-store.ts";
 import { parseTranscript } from "../agent-turn-model.ts";
 import type { TalkPayload } from "./talk.ts";
@@ -22,6 +24,7 @@ export const INFO_SECTIONS = [
   "achievements",
   "groups",
   "coach_comments",
+  "habits",
   "favorites",
   "foods",
   "saved_meals",
@@ -80,6 +83,38 @@ const readers: Record<InfoSection, (userId: string, now: Date) => Promise<unknow
       group: row.group.name,
       text: row.body,
     }));
+  },
+  // What they track, its schedule and how it's going, and the last two weeks of answers.
+  async habits(userId, now) {
+    const { today } = await readSummaryContext(userId, now);
+    const habits = await prisma.habit.findMany({ orderBy: { position: "asc" }, where: { stoppedAt: null, userId } });
+    const rows = await prisma.habitCheckin.findMany({
+      select: { date: true, habitId: true, kept: true },
+      where: { habitId: { in: habits.map((habit) => habit.id) }, userId },
+    });
+    const answers = indexAnswers(rows);
+    return habits.map((habit) => {
+      const progress = habitProgress(habit, answers, today);
+      return {
+        direction: habit.direction,
+        name: habitLabel(habit),
+        schedule:
+          habit.frequency === "weekly"
+            ? `${habit.perWeek} times a week`
+            : habit.frequency === "days"
+              ? `on ${habit.days.map((day) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][day]).join(", ")}`
+              : "every day",
+        startedOn: habit.startedOn,
+        ...(habit.frequency === "weekly"
+          ? { thisWeek: `${progress.weekDone} of ${progress.weekTarget}`, weeksInARow: progress.streak }
+          : { bestRunDays: progress.best, currentRunDays: progress.streak }),
+        // kept: true is the habit kept that day (for one to quit, not slipping).
+        lastTwoWeeks: rows
+          .filter((row) => row.habitId === habit.id && row.date >= shiftYmd(today, -13))
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((row) => ({ date: row.date, kept: row.kept })),
+      };
+    });
   },
   async connections(userId) {
     const [identities, fatSecret, oura, activity] = await Promise.all([
