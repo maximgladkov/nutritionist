@@ -6,10 +6,20 @@ import type { AppleIdentity } from "../apple.ts";
 import { prisma } from "../../prisma.ts";
 import type { FatSecretFoodEntry, FatSecretServing } from "../../fatsecret.ts";
 import { runFatSecretImportInline } from "../../fatsecret-import.ts";
+import type { SupplementDraft } from "../../supplement-lookup.ts";
+import type { SupplementReader } from "../read-supplement.ts";
 
 export const emails: EmailCodeMessage[] = [];
 export const pushes: PushMessage[] = [];
 const blobs = new Map<string, { bytes: Uint8Array; contentType: string }>();
+
+// Supplements by barcode, and what the fake label reader returns.
+export const supplementBarcodes = new Map<string, SupplementDraft>();
+let supplementReader: SupplementReader = async () => null;
+
+export function setSupplementReader(next: SupplementReader): void {
+  supplementReader = next;
+}
 
 let recognizer: FoodRecognizer = async () => ({ foods: [] });
 
@@ -71,6 +81,8 @@ export function storedBlobCount(): number {
 
 export function installFakes(): void {
   transcriptions.length = 0;
+  supplementBarcodes.clear();
+  supplementReader = async () => null;
   emails.length = 0;
   pushes.length = 0;
   fatSecretDiary.entries.clear();
@@ -143,7 +155,9 @@ export function installFakes(): void {
     embedTexts: async () => [],
     writeHome: async () => [],
     pickMatches: (questions) => picker(questions),
+    readSupplement: (input) => supplementReader(input),
     recognizeFoods: (input) => recognizer(input),
+    supplementByBarcode: async (barcode) => supplementBarcodes.get(barcode) ?? null,
     talk: {
       available: () => talkSetup.available,
       async mintSecret() {

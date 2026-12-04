@@ -25,6 +25,7 @@ export const INFO_SECTIONS = [
   "groups",
   "coach_comments",
   "habits",
+  "supplements",
   "favorites",
   "foods",
   "saved_meals",
@@ -113,6 +114,38 @@ const readers: Record<InfoSection, (userId: string, now: Date) => Promise<unknow
           .filter((row) => row.habitId === habit.id && row.date >= shiftYmd(today, -13))
           .sort((a, b) => a.date.localeCompare(b.date))
           .map((row) => ({ date: row.date, kept: row.kept })),
+      };
+    });
+  },
+  // What they take and when, what's left in the bottle, and the last two weeks of doses.
+  async supplements(userId, now) {
+    const { today } = await readSummaryContext(userId, now);
+    const supplements = await prisma.supplement.findMany({ orderBy: { position: "asc" }, where: { stoppedAt: null, userId } });
+    const intakes = await prisma.supplementIntake.findMany({
+      orderBy: [{ date: "asc" }, { at: "asc" }],
+      select: { amount: true, date: true, status: true, supplementId: true },
+      where: { date: { gte: shiftYmd(today, -13) }, supplementId: { in: supplements.map((row) => row.id) }, userId },
+    });
+    const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    return supplements.map((row) => {
+      const doses = Array.isArray(row.doses) ? (row.doses as { amount?: number; time?: string | null }[]) : [];
+      return {
+        brand: row.brand,
+        form: row.form,
+        name: row.name,
+        schedule:
+          row.frequency === "as_needed"
+            ? "as needed"
+            : `${row.frequency === "days" ? `on ${row.days.map((day) => DAY_NAMES[day]).join(", ")}` : "every day"} at ${doses
+                .map((dose) => `${dose.time} (${dose.amount ?? 1})`)
+                .join(", ")}`,
+        startedOn: row.startedOn,
+        ...(row.strength ? { strength: `${row.strength} ${row.strengthUnit ?? ""}`.trim() } : {}),
+        ...(row.stock !== null ? { left: Math.max(0, row.stock) } : {}),
+        withFood: row.withFood,
+        lastTwoWeeks: intakes
+          .filter((intake) => intake.supplementId === row.id)
+          .map((intake) => ({ amount: intake.amount, date: intake.date, status: intake.status })),
       };
     });
   },
