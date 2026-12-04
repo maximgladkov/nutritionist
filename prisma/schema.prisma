@@ -47,6 +47,8 @@ model User {
   weightEntries WeightEntry[]
   habits        Habit[]
   habitCheckins HabitCheckin[]
+  supplements   Supplement[]
+  supplementIntakes SupplementIntake[]
   dailyActivity DailyActivity[]
   fatSecretConnection FatSecretConnection?
   ouraConnection OuraConnection?
@@ -1064,5 +1066,105 @@ model HabitCheckin {
   updatedAt DateTime @updatedAt
 
   @@id([habitId, date])
+  @@index([userId, date])
+}
+
+enum SupplementForm {
+  capsule
+  tablet
+  caplet
+  softgel
+  gummy
+  chewable
+  effervescent
+  lozenge
+  powder
+  sachet
+  shake
+  tea
+  liquid
+  drops
+  spray
+  ampoule
+  injection
+  patch
+  inhaler
+  other
+}
+
+enum SupplementFrequency {
+  daily
+  days
+  as_needed
+}
+
+enum SupplementIntakeStatus {
+  taken
+  skipped
+}
+
+// A supplement the person takes: one of the app's built-in ones (`preset`, named and pictured in
+// the app) or their own, found by barcode, read from a label or typed in.
+model Supplement {
+  id           String              @id
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preset       String?
+  name         String?
+  brand        String?
+  form         SupplementForm
+  // One of the app's pill colours, "#f2c14e".
+  colour       String
+  // Strength of one unit (a capsule, a scoop): 1000 IU, 500 mg.
+  strength     Float?
+  strengthUnit String?
+  frequency    SupplementFrequency
+  // Days of the week for `days`, 0 = Monday.
+  days         Int[]               @default([])
+  // The day's doses: [{ id, time: "08:00", amount: 1 }]. Each id is the app's and stays when the
+  // time changes, so a dose already taken today isn't asked again.
+  doses        Json                @default("[]")
+  withFood     Boolean             @default(false)
+  remind       Boolean             @default(true)
+  // Units left (taken doses come off), how many a new bottle holds, and when to say it's low.
+  stock        Float?
+  bottle       Float?
+  refillAt     Float?
+  // Per one unit, from a barcode or label: calories and macros (logged to the diary when taken)
+  // and the label's facts table, for showing.
+  unitGrams    Float?
+  nutrition    Json?
+  facts        Json?
+  source       String?
+  barcode      String?
+  startedOn    String
+  scheduleFrom String
+  position     Int                 @default(0)
+  stoppedAt    DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  intakes      SupplementIntake[]
+
+  @@index([userId, stoppedAt])
+}
+
+// One dose on one day, taken or skipped. `doseId` is the dose's id from the schedule, or an id of
+// its own for an as-needed dose. `amount` is what came off the stock, and `mealItemId` the diary
+// entry it logged.
+model SupplementIntake {
+  supplementId String
+  supplement   Supplement             @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date         String
+  doseId       String
+  status       SupplementIntakeStatus
+  amount       Float
+  // When it was taken, by the phone's clock.
+  at           DateTime?
+  mealItemId   String?
+  updatedAt    DateTime               @updatedAt
+
+  @@id([supplementId, date, doseId])
   @@index([userId, date])
 }

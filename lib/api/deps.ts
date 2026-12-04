@@ -7,6 +7,8 @@ import { fatSecretClient, type FatSecretClient } from "../fatsecret.ts";
 import { ouraClient, type OuraClient } from "../oura.ts";
 import { telegramProfileClient, type TelegramProfileClient } from "../telegram-profile.ts";
 import { verifyAppleIdentityToken, type AppleIdentity } from "./apple.ts";
+import type { SupplementBarcodeLookup } from "../supplement-lookup.ts";
+import type { SupplementReader } from "./read-supplement.ts";
 
 export type EmailCodeMessage = { code: string; email: string; locale: string };
 
@@ -77,6 +79,8 @@ export type ApiDeps = {
   now: () => Date;
   oura: OuraClient;
   pickMatches: MatchPicker;
+  // Reads a supplement from a label photo or a description.
+  readSupplement: SupplementReader;
   recognizeFoods: FoodRecognizer;
   sendEmailCode: (message: EmailCodeMessage) => Promise<void>;
   sendPush: (messages: readonly PushMessage[]) => Promise<void>;
@@ -84,6 +88,8 @@ export type ApiDeps = {
   talk: { available: () => boolean; mintSecret: () => Promise<{ expiresAt: number; token: string }> };
   // Stands in for the background workflow that imports the FatSecret history.
   startFatSecretImport: ((userId: string) => Promise<void>) | null;
+  // A supplement by its barcode: NIH's label database, then the food catalogue.
+  supplementByBarcode: SupplementBarcodeLookup;
   telegram: TelegramProfileClient;
   transcribe: AudioTranscriber;
   verifyAppleToken: (identityToken: string) => Promise<AppleIdentity>;
@@ -167,6 +173,16 @@ async function recognizeWithModel(input: Parameters<FoodRecognizer>[0]) {
   return recognizeFoodsWithModel(input);
 }
 
+async function readSupplementWithModel(input: Parameters<SupplementReader>[0]) {
+  const { readSupplementWithModel: read } = await import("./read-supplement.ts");
+  return read(input);
+}
+
+async function supplementByBarcode(...args: Parameters<SupplementBarcodeLookup>) {
+  const { lookupSupplementBarcode } = await import("../supplement-lookup.ts");
+  return lookupSupplementBarcode(...args);
+}
+
 async function embedWithGateway(texts: readonly string[]): Promise<number[][]> {
   const { canEmbed, embedTexts } = await import("../product-embeddings.ts");
   return canEmbed() ? embedTexts(texts, { purpose: "query", signal: AbortSignal.timeout(5_000) }) : [];
@@ -216,10 +232,12 @@ const defaults: ApiDeps = {
   now: () => new Date(),
   oura: ouraClient,
   pickMatches: pickWithModel,
+  readSupplement: readSupplementWithModel,
   recognizeFoods: recognizeWithModel,
   sendEmailCode: sendEmailCodeWithResend,
   sendPush: sendExpoPush,
   startFatSecretImport: null,
+  supplementByBarcode,
   talk: { available: () => talkKey() !== null, mintSecret: mintTalkSecret },
   telegram: telegramProfileClient,
   transcribe: transcribeWithModel,

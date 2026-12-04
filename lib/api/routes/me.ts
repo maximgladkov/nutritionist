@@ -50,6 +50,10 @@ export const preferencesSchema = z
     onboarding: z.enum(["pending", "done"]),
     // When the evening habit check-in opens, "21:00" in the person's time. Missing means 21:00.
     habitCheckIn: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a HH:MM time."),
+    // Whether doses not marked yet join the evening check-in, and whether due doses are pointed
+    // out on Me. Missing means yes.
+    supplementCheckIn: z.boolean(),
+    supplementReminders: z.boolean(),
     // Kept when the plan lapses, so it comes back with an upgrade; the app shows the default meanwhile.
     theme: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "Choose a theme from the app."),
   })
