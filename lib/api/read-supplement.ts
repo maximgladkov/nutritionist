@@ -30,7 +30,7 @@ const resultSchema = z.object({
         )
         .max(40)
         .describe("The supplement facts table, divided down to one unit. Empty for a description."),
-      form: z.enum(SUPPLEMENT_FORMS as [SupplementForm, ...SupplementForm[]]).nullable(),
+      form: z.enum(SUPPLEMENT_FORMS).nullable().describe("How it is taken. effervescent = fizzy tablet; shake = protein shake; tea = herbal tea; injection = pen; other when none fits."),
       name: z.string().min(1).describe("Short product name in the user's language, without the brand (Vitamin D3, Omega-3)."),
       nutrition: z
         .object({

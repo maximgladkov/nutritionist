@@ -2,8 +2,29 @@ import { isValidBarcode, normalizeBarcode, type Product } from "./open-food-fact
 
 // What a barcode or a label says about a supplement, for the app to show and save. Amounts in
 // `facts` and `nutrition` are for one unit (a capsule, a gummy, a scoop).
-export type SupplementForm = "capsule" | "tablet" | "softgel" | "powder" | "gummy" | "liquid";
-export const SUPPLEMENT_FORMS: readonly SupplementForm[] = ["capsule", "tablet", "softgel", "powder", "gummy", "liquid"];
+export const SUPPLEMENT_FORMS = [
+  "capsule",
+  "tablet",
+  "caplet",
+  "softgel",
+  "gummy",
+  "chewable",
+  "effervescent",
+  "lozenge",
+  "powder",
+  "sachet",
+  "shake",
+  "tea",
+  "liquid",
+  "drops",
+  "spray",
+  "ampoule",
+  "injection",
+  "patch",
+  "inhaler",
+  "other",
+] as const;
+export type SupplementForm = (typeof SUPPLEMENT_FORMS)[number];
 export const STRENGTH_UNITS = ["IU", "mcg", "mg", "g"] as const;
 export type StrengthUnit = (typeof STRENGTH_UNITS)[number];
 
@@ -53,11 +74,22 @@ export function upcOf(barcode: string): string | null {
 function formFrom(text: string | null | undefined): SupplementForm | null {
   const value = (text ?? "").toLowerCase();
   if (/soft ?gel/.test(value)) return "softgel";
+  if (/effervesc|fizz/.test(value)) return "effervescent";
+  if (/lozenge|pastille/.test(value)) return "lozenge";
+  if (/chewable/.test(value)) return "chewable";
   if (/gumm|jelly|chew/.test(value)) return "gummy";
   if (/capsule|caps\b|vcap/.test(value)) return "capsule";
-  if (/tablet|pill|caplet/.test(value)) return "tablet";
+  if (/caplet/.test(value)) return "caplet";
+  if (/tablet|pill/.test(value)) return "tablet";
+  if (/sachet|stick ?pack|packet/.test(value)) return "sachet";
+  if (/shake|protein powder/.test(value)) return "shake";
+  if (/\btea\b|tea ?bag|infusion/.test(value)) return "tea";
   if (/powder|scoop/.test(value)) return "powder";
-  if (/liquid|drop|syrup|shot|oil\b/.test(value)) return "liquid";
+  if (/spray|mist/.test(value)) return "spray";
+  if (/drop/.test(value)) return "drops";
+  if (/ampoule|ampul|vial/.test(value)) return "ampoule";
+  if (/patch/.test(value)) return "patch";
+  if (/liquid|syrup|shot|oil\b/.test(value)) return "liquid";
   return null;
 }
 

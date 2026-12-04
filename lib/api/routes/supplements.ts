@@ -63,7 +63,7 @@ const editable = {
   days: daysSchema.optional(),
   doses: z.array(doseSchema).max(MAX_DOSES).optional(),
   facts: z.array(factSchema).max(40).nullable().optional(),
-  form: z.enum(SUPPLEMENT_FORMS as [SupplementForm, ...SupplementForm[]]).optional(),
+  form: z.enum(SUPPLEMENT_FORMS).optional(),
   frequency: z.enum(["daily", "days", "as_needed"]).optional(),
   // The name in the person's language when it was added; a built-in one is shown from the app's
   // translations, and this is what the diary and the assistant call it.
@@ -207,7 +207,28 @@ export async function supplementsView(userId: string) {
 
 // One unit's calories and macros as a diary entry: per 100 g from the unit's weight (a usual
 // weight for its form when the label doesn't say), with the unit as the serving it's shown in.
-const USUAL_UNIT_GRAMS: Record<SupplementForm, number> = { capsule: 1, gummy: 4, liquid: 5, powder: 10, softgel: 1.5, tablet: 1.5 };
+const USUAL_UNIT_GRAMS: Record<SupplementForm, number> = {
+  ampoule: 10,
+  caplet: 1.5,
+  capsule: 1,
+  chewable: 2,
+  drops: 0.05,
+  effervescent: 4,
+  gummy: 4,
+  inhaler: 0.1,
+  injection: 1,
+  liquid: 5,
+  lozenge: 3,
+  other: 1,
+  patch: 1,
+  powder: 10,
+  sachet: 5,
+  shake: 30,
+  softgel: 1.5,
+  spray: 0.1,
+  tablet: 1.5,
+  tea: 2,
+};
 
 function hasNutrition(nutrition: SupplementNutrition | null): nutrition is SupplementNutrition {
   return !!nutrition && Object.values(nutrition).some((value) => typeof value === "number" && value > 0);

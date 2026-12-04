@@ -1072,10 +1072,24 @@ model HabitCheckin {
 enum SupplementForm {
   capsule
   tablet
+  caplet
   softgel
-  powder
   gummy
+  chewable
+  effervescent
+  lozenge
+  powder
+  sachet
+  shake
+  tea
   liquid
+  drops
+  spray
+  ampoule
+  injection
+  patch
+  inhaler
+  other
 }
 
 enum SupplementFrequency {
