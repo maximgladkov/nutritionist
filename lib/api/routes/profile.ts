@@ -14,7 +14,7 @@ import { readJson } from "../http.ts";
 import type { RouteDefinition } from "../router.ts";
 import { birthDateSchema, genderSchema, heightSchema } from "../schemas.ts";
 import { toMeView } from "./me.ts";
-import { API_UPLOAD_SESSION, requireOwnedAttachments } from "./uploads.ts";
+import { discardUnusedUpload, requireOwnedAttachments } from "./uploads.ts";
 
 async function telegramProfile(userId: string) {
   const identity = await prisma.channelIdentity.findFirst({ where: { provider: "telegram", userId } });
@@ -51,31 +51,11 @@ async function fillFromApps(userId: string, fromPhone: ProfileDetails) {
   return { filled, me: await toMeView(userId), telegramPhoto: Boolean(telegram?.photoFileId) };
 }
 
-// Deletes a photo that stopped being the profile photo, unless it's used somewhere else too.
-async function discardAvatar(userId: string, attachmentId: string): Promise<void> {
-  const row = await prisma.userAttachment.findFirst({
-    where: {
-      avatarOf: null,
-      catalogImages: { none: {} },
-      id: attachmentId,
-      mealPhotos: { none: {} },
-      progressPhotos: { none: {} },
-      sessionId: API_UPLOAD_SESSION,
-      userId,
-    },
-  });
-  if (!row) {
-    return;
-  }
-  await prisma.userAttachment.delete({ where: { id: row.id } });
-  apiDeps().background(() => apiDeps().blobs.remove(row.blobUrl));
-}
-
 async function setAvatar(userId: string, avatarId: string | null): Promise<void> {
   const before = await prisma.userProfile.findUnique({ select: { avatarId: true }, where: { userId } });
   await prisma.userProfile.upsert({ create: { avatarId, userId }, update: { avatarId }, where: { userId } });
   if (before?.avatarId && before.avatarId !== avatarId) {
-    await discardAvatar(userId, before.avatarId);
+    await discardUnusedUpload(userId, before.avatarId);
   }
 }
 
