@@ -113,8 +113,8 @@ export async function toMeView(userId: string): Promise<MeView> {
   };
 }
 
-const UNLINKABLE = new Set(["apple", "telegram", "whatsapp"]);
-const SIGN_IN_PROVIDERS = new Set(["apple", "email"]);
+const UNLINKABLE = new Set(["apple", "google", "telegram", "whatsapp"]);
+const SIGN_IN_PROVIDERS = new Set(["apple", "email", "google"]);
 
 const goalNumber = (field: (typeof GOAL_FIELDS)[number]) =>
   z.number().int().min(GOAL_SPECS[field].min).max(GOAL_SPECS[field].max).nullable().optional();
@@ -357,10 +357,36 @@ export const meRoutes: RouteDefinition[] = [
     path: "/me/linked-channels/apple",
   },
   {
+    async handler({ request, user }) {
+      const body = await readJson(request, z.object({ idToken: z.string().min(20) }));
+      let google;
+      try {
+        google = await apiDeps().verifyGoogleToken(body.idToken);
+      } catch {
+        throw new ApiError(401, "unauthorized", "Google sign-in failed. Try again.");
+      }
+      const existing = await prisma.channelIdentity.findUnique({
+        where: { provider_providerUserId: { provider: "google", providerUserId: google.sub } },
+      });
+      if (existing && existing.userId !== user.id) {
+        throw new ApiError(409, "already_linked", "That Google account already opens another Btr.me account. Use a link code to join the two.");
+      }
+      if (!existing) {
+        await prisma.channelIdentity.create({ data: { provider: "google", providerUserId: google.sub, userId: user.id } });
+      }
+      if (google.name) {
+        await fillProfileDetails(user.id, { name: google.name });
+      }
+      return toMeView(user.id);
+    },
+    method: "POST",
+    path: "/me/linked-channels/google",
+  },
+  {
     async handler({ params, user }) {
       const provider = params.provider ?? "";
       if (!UNLINKABLE.has(provider)) {
-        throw invalid("Choose apple, telegram, or whatsapp.");
+        throw invalid("Choose apple, google, telegram, or whatsapp.");
       }
       const identities = await prisma.channelIdentity.findMany({ where: { userId: user.id } });
       if (!identities.some((identity) => identity.provider === provider)) {

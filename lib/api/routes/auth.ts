@@ -4,6 +4,7 @@ import { ensureEmailIdentity } from "../../identity.ts";
 import { prisma } from "../../prisma.ts";
 import { fillProfileDetails } from "../../profile.ts";
 import { apiDeps } from "../deps.ts";
+import { googleOwnsEmail } from "../google.ts";
 import { acceptsPassword, checkReviewPassword } from "../review-accounts.ts";
 import { ApiError, unauthorized } from "../errors.ts";
 import { json, noContent, readJson } from "../http.ts";
@@ -140,34 +141,54 @@ async function verifiedAppleIdentity(identityToken: string) {
   }
 }
 
-// Finds the account for an Apple ID: first by the Apple identity, then by a verified,
-// non-relay email that already has an account, else a new account.
-async function resolveAppleUser(apple: Awaited<ReturnType<typeof verifiedAppleIdentity>>, onboarding = false) {
+// Finds the account for a sign-in provider's user: first by that identity, then by an email the
+// provider verified that already has an account, else a new account.
+async function resolveProviderUser(
+  provider: "apple" | "google",
+  providerUserId: string,
+  // A verified email, or null. `linkable` is false for an address that must never join an account
+  // made another way.
+  email: { address: string; linkable: boolean } | null,
+  onboarding: boolean,
+) {
   const identity = await prisma.channelIdentity.findUnique({
     include: { user: true },
-    where: { provider_providerUserId: { provider: "apple", providerUserId: apple.sub } },
+    where: { provider_providerUserId: { provider, providerUserId } },
   });
   if (identity) {
     return identity.user;
   }
-  const email = apple.email && apple.emailVerified ? apple.email : null;
-  const owner = email ? await prisma.user.findUnique({ where: { email } }) : null;
-  // A relay address (…@privaterelay.appleid.com) never matches an account made another way.
-  const existing = owner && !apple.isPrivateEmail ? owner : null;
+  const owner = email ? await prisma.user.findUnique({ where: { email: email.address } }) : null;
+  const existing = owner && email?.linkable ? owner : null;
   const user =
     existing ??
     (await prisma.user.create({
       data: {
-        email: email && !owner ? email : null,
+        email: email && !owner ? email.address : null,
         emailVerified: email && !owner ? apiDeps().now() : null,
         ...(onboarding ? NEW_ACCOUNT_ONBOARDING : {}),
       },
     }));
-  await prisma.channelIdentity.create({ data: { provider: "apple", providerUserId: apple.sub, userId: user.id } });
+  await prisma.channelIdentity.create({ data: { provider, providerUserId, userId: user.id } });
   if (user.email) {
     await ensureEmailIdentity(user.id, user.email);
   }
   return user;
+}
+
+async function resolveAppleUser(apple: Awaited<ReturnType<typeof verifiedAppleIdentity>>, onboarding = false) {
+  const email = apple.email && apple.emailVerified ? apple.email : null;
+  // A relay address (…@privaterelay.appleid.com) never matches an account made another way.
+  return resolveProviderUser("apple", apple.sub, email ? { address: email, linkable: !apple.isPrivateEmail } : null, onboarding);
+}
+
+async function verifiedGoogleIdentity(idToken: string) {
+  try {
+    return await apiDeps().verifyGoogleToken(idToken);
+  } catch (error) {
+    console.warn("api: Google ID token rejected", error);
+    throw unauthorized("Google sign-in failed. Try again.");
+  }
 }
 
 const appleBodySchema = z.object({
@@ -177,7 +198,13 @@ const appleBodySchema = z.object({
   onboarding: z.boolean().optional(),
 });
 
-export { verifiedAppleIdentity };
+const googleBodySchema = z.object({
+  deviceName: z.string().max(120).optional(),
+  idToken: z.string().min(20),
+  onboarding: z.boolean().optional(),
+});
+
+export { verifiedAppleIdentity, verifiedGoogleIdentity };
 
 export const authRoutes: RouteDefinition[] = [
   {
@@ -195,6 +222,22 @@ export const authRoutes: RouteDefinition[] = [
     },
     method: "POST",
     path: "/auth/apple",
+  },
+  {
+    auth: false,
+    async handler({ request }) {
+      const body = await readJson(request, googleBodySchema);
+      const google = await verifiedGoogleIdentity(body.idToken);
+      const email = google.email && google.emailVerified ? google.email : null;
+      const user = await resolveProviderUser("google", google.sub, email ? { address: email, linkable: googleOwnsEmail(google) } : null, body.onboarding === true);
+      if (google.name) {
+        await fillProfileDetails(user.id, { name: google.name });
+      }
+      const tokens = await issueTokens(user.id, body.deviceName);
+      return json({ ...tokens, user: await toMeView(user.id) });
+    },
+    method: "POST",
+    path: "/auth/google",
   },
   { auth: false, handler: startEmailSignIn, method: "POST", path: "/auth/email/start" },
   { auth: false, handler: verifyEmailSignIn, method: "POST", path: "/auth/email/verify" },
