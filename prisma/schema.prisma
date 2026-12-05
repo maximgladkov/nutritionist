@@ -49,6 +49,9 @@ model User {
   habitCheckins HabitCheckin[]
   supplements   Supplement[]
   supplementIntakes SupplementIntake[]
+  cycleSettings CycleSettings?
+  cyclePeriods  CyclePeriod[]
+  cycleDays     CycleDay[]
   dailyActivity DailyActivity[]
   fatSecretConnection FatSecretConnection?
   ouraConnection OuraConnection?
@@ -1167,4 +1170,60 @@ model SupplementIntake {
 
   @@id([supplementId, date, doseId])
   @@index([userId, date])
+}
+
+enum CycleFlow {
+  none
+  spotting
+  light
+  medium
+  heavy
+}
+
+enum CycleEnergy {
+  low
+  normal
+  high
+}
+
+enum CyclePeriodSource {
+  app
+  health
+}
+
+// Cycle tracking, private to the person: nothing here is read for coaches, groups or the
+// assistant. Where they are in the cycle and what comes next are worked out in the app.
+model CycleSettings {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The usual lengths in days, from set-up; the app uses them until past cycles say otherwise.
+  cycleLength  Int
+  periodLength Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// The first day of a period (the person's local day).
+model CyclePeriod {
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  start     String
+  source    CyclePeriodSource @default(app)
+  createdAt DateTime          @default(now())
+
+  @@id([userId, start])
+}
+
+// One day's log: bleeding, symptoms and mood (the app's keys), energy.
+model CycleDay {
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  flow      CycleFlow?
+  symptoms  String[]     @default([])
+  moods     String[]     @default([])
+  energy    CycleEnergy?
+  updatedAt DateTime     @updatedAt
+
+  @@id([userId, date])
 }

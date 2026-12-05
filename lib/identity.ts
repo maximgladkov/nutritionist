@@ -238,6 +238,22 @@ export async function mergeUsers(survivorId: string, absorbedId: string): Promis
       where: { userId: absorbedId },
       data: { userId: survivorId },
     });
+    // Cycle logs are keyed by day: where both accounts have the same day, the survivor's stays.
+    if (await tx.cycleSettings.findUnique({ where: { userId: survivorId } })) {
+      await tx.cycleSettings.deleteMany({ where: { userId: absorbedId } });
+    } else {
+      await tx.cycleSettings.updateMany({ where: { userId: absorbedId }, data: { userId: survivorId } });
+    }
+    const survivorStarts = (
+      await tx.cyclePeriod.findMany({ where: { userId: survivorId }, select: { start: true } })
+    ).map((row) => row.start);
+    await tx.cyclePeriod.deleteMany({ where: { userId: absorbedId, start: { in: survivorStarts } } });
+    await tx.cyclePeriod.updateMany({ where: { userId: absorbedId }, data: { userId: survivorId } });
+    const survivorDays = (
+      await tx.cycleDay.findMany({ where: { userId: survivorId }, select: { date: true } })
+    ).map((row) => row.date);
+    await tx.cycleDay.deleteMany({ where: { userId: absorbedId, date: { in: survivorDays } } });
+    await tx.cycleDay.updateMany({ where: { userId: absorbedId }, data: { userId: survivorId } });
     const survivorReminderLabels = new Set(
       (
         await tx.mealReminder.findMany({
