@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { handleApiRequest } from "../index.ts";
 import { resetApiDeps, setApiDeps, type EmailCodeMessage, type FoodRecognizer, type MatchPicker, type PushMessage } from "../deps.ts";
 import type { AppleIdentity } from "../apple.ts";
+import type { GoogleIdentity } from "../google.ts";
 import { prisma } from "../../prisma.ts";
 import type { FatSecretFoodEntry, FatSecretServing } from "../../fatsecret.ts";
 import { runFatSecretImportInline } from "../../fatsecret-import.ts";
@@ -64,6 +65,11 @@ function sameMonth(dateInt: number, monthDateInt: number): boolean {
 // Identity tokens in tests are `apple:<json identity>`; anything else fails verification.
 export function appleToken(identity: Partial<AppleIdentity> & { sub: string }): string {
   return `apple:${JSON.stringify({ email: null, emailVerified: false, isPrivateEmail: false, ...identity })}`;
+}
+
+// Google ID tokens in tests are `google:<json identity>`; anything else fails verification.
+export function googleToken(identity: Partial<GoogleIdentity> & { sub: string }): string {
+  return `google:${JSON.stringify({ email: null, emailVerified: false, hostedDomain: null, name: null, ...identity })}`;
 }
 
 // Media types the fake transcriber was asked to read, in order.
@@ -198,6 +204,12 @@ export function installFakes(): void {
         throw new Error("bad token");
       }
       return JSON.parse(identityToken.slice("apple:".length)) as AppleIdentity;
+    },
+    async verifyGoogleToken(idToken) {
+      if (!idToken.startsWith("google:")) {
+        throw new Error("bad token");
+      }
+      return JSON.parse(idToken.slice("google:".length)) as GoogleIdentity;
     },
   });
 }

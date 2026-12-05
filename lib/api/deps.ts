@@ -7,6 +7,7 @@ import { fatSecretClient, type FatSecretClient } from "../fatsecret.ts";
 import { ouraClient, type OuraClient } from "../oura.ts";
 import { telegramProfileClient, type TelegramProfileClient } from "../telegram-profile.ts";
 import { verifyAppleIdentityToken, type AppleIdentity } from "./apple.ts";
+import { verifyGoogleIdToken, type GoogleIdentity } from "./google.ts";
 import type { SupplementBarcodeLookup } from "../supplement-lookup.ts";
 import type { SupplementReader } from "./read-supplement.ts";
 
@@ -93,6 +94,7 @@ export type ApiDeps = {
   telegram: TelegramProfileClient;
   transcribe: AudioTranscriber;
   verifyAppleToken: (identityToken: string) => Promise<AppleIdentity>;
+  verifyGoogleToken: (idToken: string) => Promise<GoogleIdentity>;
   // Words the coach's message on Today, from facts already worked out.
   writeHome: HomeWriter;
 };
@@ -242,6 +244,7 @@ const defaults: ApiDeps = {
   telegram: telegramProfileClient,
   transcribe: transcribeWithModel,
   verifyAppleToken: verifyAppleIdentityToken,
+  verifyGoogleToken: verifyGoogleIdToken,
   writeHome: writeHomeWithModel,
 };
 
