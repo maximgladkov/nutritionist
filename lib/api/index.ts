@@ -7,6 +7,7 @@ import { bodyRoutes } from "./routes/body.ts";
 import { diaryRoutes } from "./routes/diary.ts";
 import { foodRoutes } from "./routes/foods.ts";
 import { groupRoutes } from "./routes/groups.ts";
+import { cycleRoutes } from "./routes/cycle.ts";
 import { habitRoutes } from "./routes/habits.ts";
 import { supplementRoutes } from "./routes/supplements.ts";
 import { integrationRoutes } from "./routes/integrations.ts";
@@ -29,6 +30,7 @@ export const apiRoutes: readonly RouteDefinition[] = [
   ...bodyRoutes,
   ...achievementRoutes,
   ...habitRoutes,
+  ...cycleRoutes,
   ...supplementRoutes,
   ...diaryRoutes,
   // `/foods/search` and `/foods/barcode/:code` must come before `/foods/:id`.
