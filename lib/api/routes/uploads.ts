@@ -39,6 +39,30 @@ export async function requireOwnedAttachments(userId: string, ids: readonly stri
   return rows;
 }
 
+// Deletes an upload that stopped being a profile or supplement photo, unless something else
+// still uses it.
+export async function discardUnusedUpload(userId: string, attachmentId: string): Promise<void> {
+  const row = await prisma.userAttachment.findFirst({
+    where: {
+      avatarOf: null,
+      catalogImages: { none: {} },
+      id: attachmentId,
+      mealPhotos: { none: {} },
+      progressPhotos: { none: {} },
+      recipePhotos: { none: {} },
+      sessionId: API_UPLOAD_SESSION,
+      supplementOf: null,
+      userId,
+      voiceMessages: { none: {} },
+    },
+  });
+  if (!row) {
+    return;
+  }
+  await prisma.userAttachment.delete({ where: { id: row.id } });
+  apiDeps().background(() => apiDeps().blobs.remove(row.blobUrl));
+}
+
 export async function readAttachmentBytes(row: { blobUrl: string; mediaType: string }): Promise<Uint8Array> {
   const stored = await apiDeps().blobs.read(row.blobUrl);
   if (!stored) {

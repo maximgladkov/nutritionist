@@ -223,6 +223,32 @@ describe("supplements", () => {
     assert.notEqual(theirs.status, 200);
   });
 
+  it("keeps a photo of the packaging, replaces and removes it", async () => {
+    const upload = async (session: Session): Promise<string> => {
+      const form = new FormData();
+      form.append("file", new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...Array(60).fill(2)])], "box.jpg", { type: "image/jpeg" }));
+      return (await api("POST", "/uploads", { raw: form, token: session.accessToken })).body.uploadId;
+    };
+    const first = await upload(kira);
+    const added = await add(kira, { id: "sup-photo", name: "Iron", photoId: first });
+    assert.equal(added.status, 201, JSON.stringify(added.body));
+    assert.equal(added.body.supplement.photoUrl, `/api/v1/uploads/${first}/content`);
+
+    const second = await upload(kira);
+    const replaced = await api("PATCH", "/me/supplements/sup-photo", { body: { photoId: second }, token: kira.accessToken });
+    assert.equal(replaced.body.supplement.photoUrl, `/api/v1/uploads/${second}/content`);
+    assert.equal(await prisma.userAttachment.count({ where: { id: first } }), 0);
+
+    const taken = await add(kira, { id: "sup-photo-2", name: "Zinc", photoId: second });
+    assert.equal(taken.status, 400);
+    const theirs = await add(other, { id: "sup-photo-3", name: "Zinc", photoId: await upload(kira) });
+    assert.equal(theirs.status, 404);
+
+    const removed = await api("PATCH", "/me/supplements/sup-photo", { body: { photoId: null }, token: kira.accessToken });
+    assert.equal(removed.body.supplement.photoUrl, null);
+    assert.equal(await prisma.userAttachment.count({ where: { id: second } }), 0);
+  });
+
   it("stops one, keeping its history out of the list", async () => {
     assert.equal((await api("DELETE", "/me/supplements/sup-melatonin", { token: kira.accessToken })).status, 204);
     assert.ok(!(await list(kira)).supplements.some((entry: { id: string }) => entry.id === "sup-melatonin"));

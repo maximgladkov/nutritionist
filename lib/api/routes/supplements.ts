@@ -15,7 +15,8 @@ import { userCountry } from "../foods.ts";
 import type { RouteDefinition } from "../router.ts";
 import { ymdSchema } from "../schemas.ts";
 import { readPreferences } from "./me.ts";
-import { readAttachmentBytes, requireOwnedAttachments } from "./uploads.ts";
+import { attachmentUrl } from "../views.ts";
+import { discardUnusedUpload, readAttachmentBytes, requireOwnedAttachments } from "./uploads.ts";
 
 // Supplements, their schedule and each dose taken or skipped. Like habits, the app works out
 // what's due and the analytics from these, so it stays right while changes wait offline.
@@ -81,6 +82,8 @@ const editable = {
   facts: z.array(factSchema).max(40).nullable().optional(),
   form: z.enum(SUPPLEMENT_FORMS).optional(),
   frequency: z.enum(["daily", "days", "as_needed"]).optional(),
+  // An upload (POST /uploads) of the packaging, shown instead of the pill picture; null removes it.
+  photoId: z.string().trim().min(1).max(64).nullable().optional(),
   // The name in the person's language when it was added; a built-in one is shown from the app's
   // translations, and this is what the diary and the assistant call it.
   name: z.string().trim().min(1).max(80).optional(),
@@ -170,6 +173,7 @@ function supplementView(row: SupplementRow) {
     id: row.id,
     name: row.name,
     nutrition: row.nutrition,
+    photoUrl: row.photoId ? attachmentUrl(row.photoId) : null,
     position: row.position,
     preset: row.preset,
     refillAt: row.refillAt,
@@ -189,6 +193,13 @@ const intakeSelect = { amount: true, at: true, date: true, doseId: true, status:
 
 async function todayFor(userId: string): Promise<string> {
   return (await readSummaryContext(userId)).today;
+}
+
+// An upload the person owns and no other supplement shows.
+async function checkPhoto(userId: string, photoId: string, supplementId: string): Promise<void> {
+  await requireOwnedAttachments(userId, [photoId]);
+  const other = await prisma.supplement.findFirst({ select: { id: true }, where: { id: { not: supplementId }, photoId } });
+  if (other) throw invalid("Use a new upload for this photo.");
 }
 
 async function ownedSupplement(userId: string, id: string): Promise<SupplementRow> {
@@ -337,6 +348,7 @@ export const supplementRoutes: RouteDefinition[] = [
           : today;
       const active = await prisma.supplement.count({ where: { stoppedAt: null, userId: user.id } });
       if (active >= MAX_ACTIVE) throw invalid(`Track up to ${MAX_ACTIVE} supplements at a time.`);
+      if (body.photoId) await checkPhoto(user.id, body.photoId, body.id);
       const last = await prisma.supplement.aggregate({ _max: { position: true }, where: { userId: user.id } });
       const supplement = await prisma.supplement.create({
         data: {
@@ -350,6 +362,7 @@ export const supplementRoutes: RouteDefinition[] = [
           id: body.id,
           name: body.name,
           nutrition: body.nutrition ?? undefined,
+          photoId: body.photoId ?? null,
           position: (last._max.position ?? -1) + 1,
           preset: body.preset ?? null,
           refillAt: body.refillAt ?? null,
@@ -397,7 +410,11 @@ export const supplementRoutes: RouteDefinition[] = [
           schedule.doses.map((dose) => dose.id).sort().join() !== before.doses.map((dose) => dose.id).sort().join();
         if (changedPlan) data.scheduleFrom = await todayFor(user.id);
       }
+      if (body.photoId) await checkPhoto(user.id, body.photoId, supplement.id);
       const updated = await prisma.supplement.update({ data, where: { id: supplement.id } });
+      if (supplement.photoId && body.photoId !== undefined && body.photoId !== supplement.photoId) {
+        await discardUnusedUpload(user.id, supplement.photoId);
+      }
       return { supplement: supplementView(updated) };
     },
     method: "PATCH",

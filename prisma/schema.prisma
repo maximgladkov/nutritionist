@@ -192,6 +192,7 @@ model UserAttachment {
   recipePhotos  RecipePhoto[]
   progressPhotos ProgressPhoto[]
   avatarOf      UserProfile?
+  supplementOf  Supplement?
   voiceMessages GroupMessage[]
 
   @@index([sessionId, turnId])
@@ -1118,6 +1119,9 @@ model Supplement {
   form         SupplementForm
   // One of the app's pill colours, "#f2c14e".
   colour       String
+  // A photo of the packaging, shown instead of the pill picture.
+  photoId      String?             @unique
+  photo        UserAttachment?     @relation(fields: [photoId], references: [id], onDelete: SetNull)
   // Strength of one unit (a capsule, a scoop): 1000 IU, 500 mg.
   strength     Float?
   strengthUnit String?
