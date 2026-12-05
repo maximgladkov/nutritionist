@@ -26,7 +26,23 @@ const MAX_DOSES = 6;
 const OFFLINE_DAYS = 14;
 // Intakes sent with the list: a year and a bit, enough for the detail screen's months.
 const HISTORY_DAYS = 400;
-export const SUPPLEMENT_COLOURS = ["#f2c14e", "#d9893b", "#e46a5a", "#7fb7a4", "#9cc2ec", "#b9a6d8", "#f4f1ec"] as const;
+// The app's pill colours: the first row, then the second (pink, brown, forest, navy, purple, grey, black).
+export const SUPPLEMENT_COLOURS = [
+  "#f2c14e",
+  "#d9893b",
+  "#e46a5a",
+  "#7fb7a4",
+  "#9cc2ec",
+  "#b9a6d8",
+  "#f4f1ec",
+  "#eea7bf",
+  "#8b5e3c",
+  "#3f7d5c",
+  "#3d5a99",
+  "#7b5ea7",
+  "#a8a29a",
+  "#2b2b2b",
+] as const;
 
 const idSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Use an id from the app.");
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a HH:MM time.");
