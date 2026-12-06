@@ -7,6 +7,7 @@ import {
   type AgentTurnTranscript,
   waitedForAnswersMs,
 } from "./agent-turn-model.ts";
+import { coachTurnEvents, sendAiEvents } from "./ai-analytics.ts";
 import { prisma } from "./prisma.ts";
 
 export * from "./agent-turn-model.ts";
@@ -180,7 +181,8 @@ export async function finalizeAgentTurn(input: {
   if (!existing) {
     return;
   }
-  const durationMs = Math.max(0, input.endedAt.getTime() - existing.startedAt.getTime() - waitedForAnswersMs(parseTranscript(existing.messages).items));
+  const transcript = parseTranscript(existing.messages);
+  const durationMs = Math.max(0, input.endedAt.getTime() - existing.startedAt.getTime() - waitedForAnswersMs(transcript.items));
   await agentTurns().update({
     data: {
       durationMs,
@@ -192,6 +194,22 @@ export async function finalizeAgentTurn(input: {
     where: { id: existing.id },
   });
   forgetAgentTurn(input.sessionId, input.turnId);
+  // The turn as a trace in PostHog: its model steps with tokens and cost, and its tool calls.
+  sendAiEvents(
+    coachTurnEvents({
+      channel: existing.channel,
+      durationMs,
+      errorCode: input.errorCode ?? null,
+      errorMessage: input.errorMessage ?? null,
+      items: transcript.items,
+      sessionId: input.sessionId,
+      startedAt: existing.startedAt,
+      status: input.status,
+      steps: transcript.steps,
+      turnId: input.turnId,
+      userId: existing.userId,
+    }),
+  );
 }
 
 function decimalUsd(value: number): Prisma.Decimal {

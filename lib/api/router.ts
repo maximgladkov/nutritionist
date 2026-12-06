@@ -1,3 +1,4 @@
+import { withAiRequest } from "../ai-analytics.ts";
 import type { Locale } from "../i18n/locales.ts";
 import { requireUser, type ApiUser } from "./auth.ts";
 import { translateErrorMessage } from "./error-messages.ts";
@@ -78,11 +79,17 @@ export function createRouter(routes: readonly RouteDefinition[]) {
       let locale = localeResolver(request);
       try {
         if (route.auth === false) {
-          return toResponse(await route.handler({ locale, params, request, url }), route.method);
+          const result = await withAiRequest({ route: route.path, userId: null }, async () =>
+            route.handler({ locale, params, request, url }),
+          );
+          return toResponse(result, route.method);
         }
         const user = await requireUser(request);
         locale = localeResolver(request, user.id);
-        return toResponse(await route.handler({ locale, params, request, url, user }), route.method);
+        const result = await withAiRequest({ route: route.path, userId: user.id }, async () =>
+          route.handler({ locale, params, request, url, user }),
+        );
+        return toResponse(result, route.method);
       } catch (error) {
         const apiError = toApiError(error);
         // Translated only here, after toApiError has read the English text for the status.

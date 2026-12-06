@@ -1,5 +1,6 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
+import { withAiRequest } from "../../lib/ai-analytics";
 import { showRecipe } from "../../lib/assistant/displays";
 import { groundRecipeItems } from "../../lib/api/routes/analyze";
 import { composeRecipe } from "../../lib/recipes";
@@ -26,7 +27,8 @@ export default defineTool({
     }
     const country = await resolveLookupCountry(undefined, ctx);
     // Every ingredient found in the catalog, so the numbers are real ones the app can show and swap.
-    const items = await groundRecipeItems(ingredients, country);
+    // Its catalog lookups call models too: counted for the person, as a trace of their own.
+    const items = await withAiRequest({ route: "tool:suggest_recipe", userId }, () => groundRecipeItems(ingredients, country));
     const recipe = await composeRecipe({ country, description, items, minutes, name, servings, signal: ctx.abortSignal, steps });
     return { display: await showRecipe({ callId: ctx.callId, recipe, sessionId: ctx.session.id, userId }) };
   },
