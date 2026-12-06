@@ -79,14 +79,14 @@ export function createRouter(routes: readonly RouteDefinition[]) {
       let locale = localeResolver(request);
       try {
         if (route.auth === false) {
-          const result = await withAiRequest({ route: route.path, userId: null }, () =>
+          const result = await withAiRequest({ route: route.path, userId: null }, async () =>
             route.handler({ locale, params, request, url }),
           );
           return toResponse(result, route.method);
         }
         const user = await requireUser(request);
         locale = localeResolver(request, user.id);
-        const result = await withAiRequest({ route: route.path, userId: user.id }, () =>
+        const result = await withAiRequest({ route: route.path, userId: user.id }, async () =>
           route.handler({ locale, params, request, url, user }),
         );
         return toResponse(result, route.method);

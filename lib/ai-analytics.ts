@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PostHog } from "posthog-node";
 
 // AI usage and cost for PostHog's LLM analytics: one trace per coach turn or API request, with a
@@ -15,6 +15,8 @@ export type AiEvent = {
   distinctId: string;
   event: "$ai_embedding" | "$ai_generation" | "$ai_span" | "$ai_trace";
   properties: Properties;
+  // Fixed for events that could be sent twice (a turn settled again), so PostHog keeps one.
+  uuid?: string;
 };
 
 export type AiUsage = {
@@ -26,8 +28,15 @@ export type AiUsage = {
   outputTokens?: number;
 };
 
-// Who an API request is for, and the trace its AI calls belong to.
-type RequestScope = { route: string; traceId: string; userId: string | null };
+// Who an API request is for, the trace its AI calls belong to, and what they came to.
+type RequestScope = {
+  calls: number;
+  error?: unknown;
+  route: string;
+  startedAt: number;
+  traceId: string;
+  userId: string | null;
+};
 
 const requestScope = new AsyncLocalStorage<RequestScope>();
 let client: PostHog | null | undefined;
@@ -51,9 +60,27 @@ export function aiAnalyticsEnabled(): boolean {
 }
 
 // Runs an API request with its own AI trace, so model calls made for it are grouped and tied to
-// the person.
-export function withAiRequest<T>(scope: { route: string; userId: string | null }, work: () => T): T {
-  return requestScope.run({ ...scope, traceId: randomUUID() }, work);
+// the person. The trace itself is sent once the request is done, and only if it called a model.
+export async function withAiRequest<T>(
+  scope: { route: string; userId: string | null },
+  work: () => Promise<T>,
+): Promise<T> {
+  const state: RequestScope = { ...scope, calls: 0, startedAt: Date.now(), traceId: randomUUID() };
+  try {
+    return await requestScope.run(state, work);
+  } finally {
+    if (state.calls > 0) {
+      sendAiEvents([
+        requestTraceEvent({
+          error: state.error,
+          latencyMs: Date.now() - state.startedAt,
+          name: state.route,
+          traceId: state.traceId,
+          userId: state.userId,
+        }),
+      ]);
+    }
+  }
 }
 
 export function sendAiEvents(events: readonly AiEvent[]): void {
@@ -91,15 +118,43 @@ export function recordAiCall(input: {
   if (!aiAnalyticsEnabled()) {
     return;
   }
+  if (scope) {
+    scope.calls += 1;
+    if (input.error !== undefined) {
+      scope.error ??= input.error;
+    }
+  }
+  // Outside a request (a scheduled job, the agent's own tools) the call is a trace of its own.
   sendAiEvents(
     requestCallEvents({
       ...input,
-      route: scope?.route,
+      standalone: !scope,
       spanId: randomUUID(),
       traceId: scope?.traceId ?? randomUUID(),
       userId: scope?.userId ?? null,
     }),
   );
+}
+
+export function requestTraceEvent(input: {
+  error?: unknown;
+  latencyMs: number;
+  name: string;
+  traceId: string;
+  userId: string | null;
+}): AiEvent {
+  return {
+    distinctId: input.userId ?? input.traceId,
+    event: "$ai_trace",
+    properties: {
+      ...personProperties(input.userId),
+      $ai_latency: seconds(input.latencyMs),
+      $ai_span_name: input.name,
+      $ai_trace_id: input.traceId,
+      ...(input.error !== undefined ? { $ai_error: errorReason(input.error), $ai_is_error: true } : {}),
+      source: "api",
+    },
+  };
 }
 
 // Times `work`, a model call through the AI SDK, and records it with the usage it reports.
@@ -124,13 +179,14 @@ export async function traceAiCall<T extends AiSdkResult>(
   }
 }
 
+// The call's generation (or embedding), and with `standalone` a trace around it.
 export function requestCallEvents(input: {
   error?: unknown;
   feature: string;
   latencyMs: number;
   model: string;
-  route?: string;
   spanId: string;
+  standalone?: boolean;
   traceId: string;
   usage?: AiUsage;
   userId: string | null;
@@ -140,19 +196,17 @@ export function requestCallEvents(input: {
   const failed = input.error !== undefined;
   const embedding = input.feature.startsWith("embeddings");
   return [
-    {
-      distinctId,
-      event: "$ai_trace",
-      properties: {
-        ...person,
-        $ai_latency: seconds(input.latencyMs),
-        $ai_span_name: input.feature,
-        $ai_trace_id: input.traceId,
-        ...(failed ? { $ai_error: errorReason(input.error), $ai_is_error: true } : {}),
-        ...(input.route ? { route: input.route } : {}),
-        source: "api",
-      },
-    },
+    ...(input.standalone
+      ? [
+          requestTraceEvent({
+            error: input.error,
+            latencyMs: input.latencyMs,
+            name: input.feature,
+            traceId: input.traceId,
+            userId: input.userId,
+          }),
+        ]
+      : []),
     {
       distinctId,
       event: embedding ? "$ai_embedding" : "$ai_generation",
@@ -292,13 +346,13 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
         ...(Number.isFinite(started) && Number.isFinite(settled) && settled >= started
           ? { $ai_latency: seconds(settled - started) }
           : {}),
-        ...(item.isError ? { $ai_error: errorReason(item.output), $ai_is_error: true } : {}),
+        ...(item.isError ? { $ai_error: toolErrorReason(item.output), $ai_is_error: true } : {}),
         tool: item.toolName,
       },
     });
   }
 
-  const totals = turn.steps.reduce(
+  const totals = [...turn.steps, ...turn.items.filter((item) => item.type === "ack")].reduce(
     (sum, step) => ({
       cost: sum.cost + step.costUsd,
       input: sum.input + step.inputTokens,
@@ -322,7 +376,17 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
       tool_calls: turn.items.filter((item) => item.type === "tool").length,
     },
   });
-  return events;
+  // A turn finalized twice sends the same ids again, which PostHog keeps once.
+  return events.map((event) => ({
+    ...event,
+    uuid: stableUuid(`${event.event}:${String(event.properties.$ai_span_id ?? event.properties.$ai_trace_id)}`),
+  }));
+}
+
+function stableUuid(key: string): string {
+  const hex = createHash("sha256").update(key).digest("hex");
+  // Shaped as a version 5 style UUID so PostHog accepts it.
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 export type AiSdkResult = {
@@ -391,6 +455,24 @@ function rawReason(error: unknown): string {
     }
   }
   return "";
+}
+
+// A tool's failure can be about the person's own entries, so it says less: the error's code when
+// it has one, otherwise its reason with every number taken out too (amounts, weights, dates).
+export function toolErrorReason(output: unknown): string {
+  const code = codeOf(output);
+  return code ?? errorReason(output).replace(/\d+(?:[.,:/-]\d+)*/gu, "#");
+}
+
+function codeOf(value: unknown, depth = 0): string | undefined {
+  if (value === null || typeof value !== "object" || depth > 2) {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.code === "string" && record.code.trim()) {
+    return record.code.trim().slice(0, 100);
+  }
+  return codeOf(record.error, depth + 1);
 }
 
 function turnError(turn: SettledTurn): string {

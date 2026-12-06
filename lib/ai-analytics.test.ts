@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { coachTurnEvents, errorReason, requestCallEvents, usageFromAiSdk, type SettledTurn } from "./ai-analytics.ts";
+import { PostHog } from "posthog-node";
+import {
+  coachTurnEvents,
+  errorReason,
+  recordAiCall,
+  requestCallEvents,
+  toolErrorReason,
+  usageFromAiSdk,
+  withAiRequest,
+  type AiEvent,
+  type SettledTurn,
+} from "./ai-analytics.ts";
 
 const step = (stepIndex: number, costUsd: number) => ({
   cacheReadTokens: 100,
@@ -76,7 +87,7 @@ describe("coachTurnEvents", () => {
     );
     assert.ok(events.every((event) => event.distinctId === "u1" && event.properties.$ai_trace_id === "s1:t1"));
     const [trace, , first, second, meal, find] = events;
-    assert.equal(trace!.properties.cost_usd, 0.005);
+    assert.equal(trace!.properties.cost_usd, 0.0051);
     assert.equal(trace!.properties.tool_calls, 2);
     assert.equal(first!.properties.$ai_model, "claude-sonnet-4.6");
     assert.equal(first!.properties.$ai_provider, "anthropic");
@@ -88,7 +99,7 @@ describe("coachTurnEvents", () => {
     assert.equal(meal!.properties.$ai_latency, 0.4);
     assert.equal(meal!.properties.$ai_is_error, undefined);
     assert.equal(find!.properties.$ai_is_error, true);
-    assert.equal(find!.properties.$ai_error, "not_found: No food called ….");
+    assert.equal(find!.properties.$ai_error, "not_found");
   });
 
   it("marks a failed turn and its last step with the reason", () => {
@@ -101,20 +112,58 @@ describe("coachTurnEvents", () => {
     assert.equal(steps[1]!.properties.$ai_is_error, true);
   });
 
+  it("gives each event the same id when a turn is sent again", () => {
+    const first = coachTurnEvents(turn()).map((event) => event.uuid);
+    assert.deepEqual(coachTurnEvents(turn()).map((event) => event.uuid), first);
+    assert.equal(new Set(first).size, first.length);
+    assert.match(first[0]!, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
+  });
+
   it("keeps turns without a person from making one", () => {
     const events = coachTurnEvents(turn({ userId: null }));
     assert.ok(events.every((event) => event.distinctId === "s1:t1" && event.properties.$process_person_profile === false));
   });
 });
 
+describe("withAiRequest", () => {
+  it("sends one trace for a request however many models it calls", async () => {
+    const sent: AiEvent[] = [];
+    const capture = PostHog.prototype.capture;
+    PostHog.prototype.capture = function (event: AiEvent) {
+      sent.push(event);
+    } as typeof capture;
+    process.env.POSTHOG_PROJECT_TOKEN = "test";
+    try {
+      await withAiRequest({ route: "/foods/analyze", userId: "u1" }, async () => {
+        recordAiCall({ feature: "food_photo", latencyMs: 900, model: "anthropic/claude-sonnet-4.6" });
+        recordAiCall({ error: new Error("timed out"), feature: "food_match", latencyMs: 100, model: "openai/gpt-5-mini" });
+      });
+      await withAiRequest({ route: "/me", userId: "u1" }, async () => undefined);
+    } finally {
+      PostHog.prototype.capture = capture;
+    }
+    assert.deepEqual(
+      sent.map((event) => [event.event, event.properties.$ai_span_name]),
+      [
+        ["$ai_generation", "food_photo"],
+        ["$ai_generation", "food_match"],
+        ["$ai_trace", "/foods/analyze"],
+      ],
+    );
+    assert.equal(new Set(sent.map((event) => event.properties.$ai_trace_id)).size, 1);
+    assert.ok(sent.every((event) => event.distinctId === "u1"));
+    assert.equal(sent[2]!.properties.$ai_error, "Error: timed out");
+  });
+});
+
 describe("requestCallEvents", () => {
-  it("sends a trace and an embedding for embedding features", () => {
+  it("sends a trace and an embedding for a call outside a request", () => {
     const events = requestCallEvents({
       feature: "embeddings_query",
       latencyMs: 250,
       model: "google/gemini-embedding-001",
-      route: "/foods/search",
       spanId: "g1",
+      standalone: true,
       traceId: "r1",
       usage: { inputTokens: 12 },
       userId: "u1",
@@ -123,7 +172,7 @@ describe("requestCallEvents", () => {
       events.map((event) => event.event),
       ["$ai_trace", "$ai_embedding"],
     );
-    assert.equal(events[0]!.properties.route, "/foods/search");
+    assert.equal(events[0]!.properties.$ai_span_name, "embeddings_query");
     assert.equal(events[1]!.properties.$ai_input_tokens, 12);
     assert.equal(events[1]!.properties.$ai_latency, 0.25);
   });
@@ -139,9 +188,10 @@ describe("requestCallEvents", () => {
       traceId: "r1",
       userId: null,
     });
-    assert.equal(events[1]!.event, "$ai_generation");
-    assert.equal(events[1]!.properties.$ai_error, "Error 504: Request timed out");
-    assert.equal(events[1]!.properties.$process_person_profile, false);
+    assert.equal(events.length, 1);
+    assert.equal(events[0]!.event, "$ai_generation");
+    assert.equal(events[0]!.properties.$ai_error, "Error 504: Request timed out");
+    assert.equal(events[0]!.properties.$process_person_profile, false);
   });
 });
 
@@ -163,6 +213,13 @@ describe("usageFromAiSdk", () => {
       inputTokens: 40,
       outputTokens: 0,
     });
+  });
+});
+
+describe("toolErrorReason", () => {
+  it("prefers the code and takes numbers out of a bare message", () => {
+    assert.equal(toolErrorReason({ code: "invalid_input", message: "Weight 82.5 kg is too high" }), "invalid_input");
+    assert.equal(toolErrorReason("No meal on 2026-12-01 at 08:30 with 450 kcal"), "No meal on # at # with # kcal");
   });
 });
 
