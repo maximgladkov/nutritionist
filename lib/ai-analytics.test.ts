@@ -4,8 +4,10 @@ import { PostHog } from "posthog-node";
 import {
   coachTurnEvents,
   errorReason,
+  noteClassifierCall,
   recordAiCall,
   requestCallEvents,
+  takeClassifierCalls,
   toolErrorReason,
   usageFromAiSdk,
   withAiRequest,
@@ -100,6 +102,32 @@ describe("coachTurnEvents", () => {
     assert.equal(meal!.properties.$ai_is_error, undefined);
     assert.equal(find!.properties.$ai_is_error, true);
     assert.equal(find!.properties.$ai_error, "not_found");
+  });
+
+  it("names the tools each step called, for PostHog's Tools tab", () => {
+    const events = coachTurnEvents(turn());
+    const [first, second] = events.filter((event) => String(event.properties.$ai_span_name).startsWith("coach_step"));
+    assert.equal(first!.properties.$ai_tools_called, "log_meal,find_food");
+    assert.equal(first!.properties.$ai_tool_call_count, 2);
+    assert.equal(second!.properties.$ai_tools_called, undefined);
+  });
+
+  it("adds the classifier's call to the turn and its cost", () => {
+    noteClassifierCall("  I had   porridge ", {
+      latencyMs: 300,
+      model: "google/gemini-3.5-flash-lite",
+      usage: { costUsd: 0.0002, inputTokens: 500, outputTokens: 40 },
+    });
+    noteClassifierCall("something else", { latencyMs: 100, model: "google/gemini-3.5-flash-lite" });
+    const calls = takeClassifierCalls(["I had porridge"]);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(takeClassifierCalls(["I had porridge"]), []);
+    const events = coachTurnEvents(turn({ classifierCalls: calls }));
+    const classify = events.find((event) => event.properties.$ai_span_name === "coach_classify")!;
+    assert.equal(classify.properties.$ai_model, "gemini-3.5-flash-lite");
+    assert.equal(classify.properties.$ai_total_cost_usd, 0.0002);
+    assert.equal(classify.properties.$ai_latency, 0.3);
+    assert.equal(events[0]!.properties.cost_usd, 0.0053);
   });
 
   it("marks a failed turn and its last step with the reason", () => {

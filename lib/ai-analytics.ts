@@ -239,6 +239,15 @@ export type SettledTurn = {
   steps: readonly TurnStep[];
   turnId: string;
   userId: string | null;
+  // The model calls that worked out which tools the message needs (see noteClassifierCall).
+  classifierCalls?: readonly ClassifierCall[];
+};
+
+export type ClassifierCall = {
+  error?: unknown;
+  latencyMs: number;
+  model: string;
+  usage?: AiUsage;
 };
 
 type TurnItem =
@@ -263,7 +272,7 @@ type TurnItem =
       toolName: string;
       type: "tool";
     }
-  | { type: "user" };
+  | { text?: string; type: "user" };
 
 type TurnStep = {
   cacheReadTokens: number;
@@ -301,6 +310,23 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
     });
   }
 
+  (turn.classifierCalls ?? []).forEach((call, index) => {
+    events.push({
+      distinctId,
+      event: "$ai_generation",
+      properties: {
+        ...common,
+        ...modelProperties(call.model),
+        ...usageProperties(call.usage),
+        $ai_latency: seconds(call.latencyMs),
+        $ai_parent_id: traceId,
+        $ai_span_id: `${traceId}:classify:${index}`,
+        $ai_span_name: "coach_classify",
+        ...(call.error !== undefined ? { $ai_error: errorReason(call.error), $ai_is_error: true } : {}),
+      },
+    });
+  });
+
   // A step's time runs from the end of the one before it (or the turn's start) to its last output.
   let previousEnd = turn.startedAt.getTime();
   for (const step of [...turn.steps].sort((a, b) => a.stepIndex - b.stepIndex)) {
@@ -321,6 +347,7 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
         $ai_span_id: stepId,
         $ai_span_name: `coach_step_${step.stepIndex}`,
         ...(failed && step === turn.steps.at(-1) ? { $ai_error: turnError(turn), $ai_is_error: true } : {}),
+        ...toolsCalled(stepItems),
         tool_calls: stepItems.filter((item) => item.type === "tool").length,
       },
     });
@@ -352,7 +379,12 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
     });
   }
 
-  const totals = [...turn.steps, ...turn.items.filter((item) => item.type === "ack")].reduce(
+  const classifierUsage = (turn.classifierCalls ?? []).map((call) => ({
+    costUsd: call.usage?.costUsd ?? 0,
+    inputTokens: count(call.usage?.inputTokens),
+    outputTokens: count(call.usage?.outputTokens),
+  }));
+  const totals = [...turn.steps, ...turn.items.filter((item) => item.type === "ack"), ...classifierUsage].reduce(
     (sum, step) => ({
       cost: sum.cost + step.costUsd,
       input: sum.input + step.inputTokens,
@@ -381,6 +413,48 @@ export function coachTurnEvents(turn: SettledTurn): AiEvent[] {
     ...event,
     uuid: stableUuid(`${event.event}:${String(event.properties.$ai_span_id ?? event.properties.$ai_trace_id)}`),
   }));
+}
+
+// What PostHog's Tools tab reads. It would take them from the model's reply, which isn't sent.
+function toolsCalled(items: readonly TurnItem[]): Properties {
+  const names = items.flatMap((item) => (item.type === "tool" ? [item.toolName] : []));
+  return names.length > 0 ? { $ai_tool_call_count: names.length, $ai_tools_called: [...new Set(names)].join(",") } : {};
+}
+
+// The coach's tool classifier runs inside the model middleware, which doesn't know the turn. It
+// leaves its call here under the message it classified, and the turn takes it when it settles.
+// Both run in the agent's process; a call nobody takes is dropped after a few minutes.
+const CLASSIFIER_KEEP_MS = 5 * 60_000;
+const classifierCalls: { at: number; call: ClassifierCall; text: string }[] = [];
+
+function messageKey(text: string): string {
+  return text.replace(/\s+/gu, " ").trim();
+}
+
+export function noteClassifierCall(text: string, call: ClassifierCall): void {
+  const now = Date.now();
+  while (classifierCalls.length > 0 && (now - classifierCalls[0]!.at > CLASSIFIER_KEEP_MS || classifierCalls.length > 200)) {
+    classifierCalls.shift();
+  }
+  const key = messageKey(text);
+  if (key) {
+    classifierCalls.push({ at: now, call, text: key });
+  }
+}
+
+// The calls for any of these messages. The middleware may see the message with context added, so
+// one containing the other counts.
+export function takeClassifierCalls(texts: readonly string[]): ClassifierCall[] {
+  const keys = texts.map(messageKey).filter(Boolean);
+  const taken: ClassifierCall[] = [];
+  for (let index = classifierCalls.length - 1; index >= 0; index -= 1) {
+    const entry = classifierCalls[index]!;
+    if (keys.some((key) => entry.text === key || entry.text.includes(key) || key.includes(entry.text))) {
+      taken.unshift(entry.call);
+      classifierCalls.splice(index, 1);
+    }
+  }
+  return taken;
 }
 
 function stableUuid(key: string): string {
