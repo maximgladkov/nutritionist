@@ -7,7 +7,7 @@ import {
   type AgentTurnTranscript,
   waitedForAnswersMs,
 } from "./agent-turn-model.ts";
-import { coachTurnEvents, sendAiEvents } from "./ai-analytics.ts";
+import { coachTurnEvents, sendAiEvents, takeClassifierCalls } from "./ai-analytics.ts";
 import { prisma } from "./prisma.ts";
 
 export * from "./agent-turn-model.ts";
@@ -208,6 +208,9 @@ export async function finalizeAgentTurn(input: {
       steps: transcript.steps,
       turnId: input.turnId,
       userId: existing.userId,
+      classifierCalls: takeClassifierCalls(
+        transcript.items.flatMap((item) => (item.type === "user" ? [item.text] : [])),
+      ),
     }),
   );
 }

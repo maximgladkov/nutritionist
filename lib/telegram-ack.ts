@@ -1,4 +1,5 @@
 import { generateText, Output } from "ai";
+import { noteClassifierCall } from "./ai-analytics.ts";
 import { APP_NAME } from "./brand.ts";
 import { isImageMediaType, looksLikeImageFilename } from "./image-bytes.ts";
 import { isAudioMediaType, isVideoMediaType, looksLikeAudioFilename, looksLikeVideoFilename } from "./telegram-vision.ts";
@@ -201,10 +202,24 @@ export function fallbackIntents(_files?: readonly TelegramAckFile[]): ToolIntent
 export async function classifyToolCategories(input: {
   text: string;
 }): Promise<{ categories: readonly ToolCategory[]; intents: readonly ToolIntent[] }> {
+  const started = Date.now();
   try {
     const generated = await generateTelegramAckText({ caption: "", text: input.text });
+    // Counted with the coach's turn once it settles (see noteClassifierCall).
+    noteClassifierCall(input.text, {
+      latencyMs: Date.now() - started,
+      model: generated.model,
+      usage: {
+        cacheReadTokens: generated.cacheReadTokens,
+        cacheWriteTokens: generated.cacheWriteTokens,
+        costUsd: generated.costUsd,
+        inputTokens: generated.inputTokens,
+        outputTokens: generated.outputTokens,
+      },
+    });
     return { categories: generated.categories, intents: generated.intents };
-  } catch {
+  } catch (error) {
+    noteClassifierCall(input.text, { error, latencyMs: Date.now() - started, model: TELEGRAM_ACK_MODEL });
     return { categories: ["none"], intents: [{ category: "none", text: "respond" }] };
   }
 }
