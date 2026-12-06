@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { documentTitle, LegalPage, readLegalDocument } from "@/app/_components/legal-document";
 
 // When content/legal/privacy-policy.md last changed; update it with the document.
-const LAST_UPDATED = "29 November 2026";
+const LAST_UPDATED = "6 December 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   const markdown = await readLegalDocument("privacy-policy", LAST_UPDATED);

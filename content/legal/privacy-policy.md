@@ -45,7 +45,14 @@ This policy explains how Sacred Graph L.L.C-FZ ("Btr.me", "we", "us") collects, 
 **Device and technical data**
 - Push notification token, device and app version, and server logs (such as IP address and request times) kept by our hosting provider.
 
-We do not use third-party advertising or analytics SDKs in the app. [CONFIRM: no analytics tool, e.g. PostHog, is used in production.]
+**Product analytics (PostHog)**
+- To understand how the app is used and to fix problems, the app sends usage data to PostHog. This data is linked to your account ID, email address and name.
+- What is sent: which screens you open and which features you use (for example, that you logged a meal, marked a supplement, answered a habit check-in or logged a cycle day), with counts and fixed choices such as a supplement's form or how often it is taken; your language, plan, and whether you use iOS or Android; device and app details such as model, operating system and app version; your IP address and the approximate location PostHog works out from it; and crash and error reports.
+- What is not sent: what you eat, your weight, your body measurements, what you write or say to the coach, the names of your supplements or habits, or any cycle details such as dates, flow, moods or symptoms. Data from Apple Health is never sent to PostHog.
+- Session recordings: the app may record how screens look and respond while you use it, so we can see where things go wrong. Text you type and all photos are hidden in recordings, and the coach chat and group screens are not recorded.
+- For the AI coach, we send timing and error details for each reply (such as how long it took and which model answered), not the content of the conversation.
+
+We do not use third-party advertising SDKs in the app.
 
 ## 2. How we use it
 
@@ -54,8 +61,9 @@ We do not use third-party advertising or analytics SDKs in the app. [CONFIRM: no
 - To sign you in, send sign-in codes and send notifications you have turned on (such as meal reminders and group activity).
 - To manage subscriptions and enforce plan limits.
 - To keep the Service secure, fix problems and prevent abuse.
+- To understand how the Service is used, so we can improve it (product analytics).
 
-**Legal bases (GDPR):** performance of our contract with you; your **explicit consent** for health-related data (diary, weight, body data, Apple Health, Oura) and for connecting optional services; our legitimate interests in security and improving the Service; and legal obligations. You can withdraw consent at any time by disconnecting a service or deleting the data, without affecting earlier processing.
+**Legal bases (GDPR):** performance of our contract with you; your **explicit consent** for health-related data (diary, weight, body data, Apple Health, Oura) and for connecting optional services; our legitimate interests in security and improving the Service, including product analytics; and legal obligations. You can withdraw consent at any time by disconnecting a service or deleting the data, without affecting earlier processing.
 
 ## 3. Health data
 
@@ -77,6 +85,7 @@ We share data only with service providers (processors) that run the Service for 
 | Resend | Sending sign-in emails |
 | Apple | Sign in with Apple; App Store subscriptions; Apple Health (on your device); push notifications |
 | Expo (650 Industries, Inc.) | Delivering push notifications; app updates |
+| PostHog, Inc. | Product analytics, crash and error reports, and session recordings in the app (data stored in the United States) |
 | Telegram | Telegram bot and mini app, if you use them |
 | Oura | Health data sync, if you connect Oura |
 | FatSecret | Diary import, if you connect FatSecret |
@@ -107,7 +116,7 @@ Our providers are mostly in the United States. Where data from the EU/EEA or UK 
 
 ## 7. Your rights
 
-**Everyone:** you can view and edit your profile and diary in the app, disconnect Apple Health, Oura, Telegram or FatSecret, turn off share links, and delete your account at any time.
+**Everyone:** you can ask us to delete your product analytics data or to stop collecting it for your account by emailing info@btr.me. You can view and edit your profile and diary in the app, disconnect Apple Health, Oura, Telegram or FatSecret, turn off share links, and delete your account at any time.
 
 **EU/EEA and UK (GDPR):** you have the right to access, rectify, erase, restrict or object to processing, to data portability, and to withdraw consent. You can complain to your local supervisory authority (in Spain, the Agencia Española de Protección de Datos, aepd.es).
 
