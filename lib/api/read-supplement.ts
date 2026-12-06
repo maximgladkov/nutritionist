@@ -1,4 +1,5 @@
 import { gateway, generateText, Output, type ModelMessage } from "ai";
+import { traceAiCall } from "../ai-analytics.ts";
 import { z } from "zod";
 import { STRENGTH_UNITS, SUPPLEMENT_FORMS, type SupplementDraft, type SupplementForm } from "../supplement-lookup.ts";
 
@@ -69,14 +70,15 @@ export const readSupplementWithModel: SupplementReader = async (input) => {
     },
     ...input.images.map((image) => ({ data: image.bytes, mediaType: image.mediaType, type: "file" as const })),
   ];
-  const result = await generateText({
+  const modelId = process.env.FOOD_RECOGNITION_MODEL?.trim() || DEFAULT_MODEL_ID;
+  const result = await traceAiCall(`supplement_${input.source}`, modelId, () => generateText({
     abortSignal: AbortSignal.timeout(READ_TIMEOUT_MS),
     messages: [{ content, role: "user" }] as ModelMessage[],
-    model: gateway(process.env.FOOD_RECOGNITION_MODEL?.trim() || DEFAULT_MODEL_ID),
+    model: gateway(modelId),
     output: Output.object({ schema: resultSchema }),
     providerOptions: { anthropic: { thinking: { type: "disabled" } } },
     system: "You read dietary supplements for a supplement tracker. Never invent barcodes or doses the label doesn't show.",
-  });
+  }));
   const found = result.output.supplement;
   if (!found) return null;
   const nutrition = found.nutrition

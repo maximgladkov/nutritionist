@@ -1,4 +1,5 @@
 import { gateway, generateText, Output } from "ai";
+import { traceAiCall } from "../ai-analytics.ts";
 import { z } from "zod";
 import type { MatchQuestion } from "./deps.ts";
 
@@ -48,15 +49,16 @@ const RULES = [
 // One small call per food, all at once: much faster than one long answer for the whole meal.
 async function pickOne(question: MatchQuestion): Promise<number | null> {
   if (question.candidates.length === 0) return null;
-  const result = await generateText({
+  const modelId = process.env.FOOD_MATCH_MODEL?.trim() || DEFAULT_MODEL_ID;
+  const result = await traceAiCall("food_match", modelId, () => generateText({
     abortSignal: AbortSignal.timeout(PICK_TIMEOUT_MS),
-    model: gateway(process.env.FOOD_MATCH_MODEL?.trim() || DEFAULT_MODEL_ID),
+    model: gateway(modelId),
     output: Output.object({ schema: singleSchema }),
     // A quick judgement, not a puzzle: no extended thinking keeps each pick near a second.
     providerOptions: { anthropic: { thinking: { type: "disabled" } } },
     prompt: `${RULES}\n\n${describe([question]).replace(/^Food 0: /, "Food: ")}`,
     system: "You match foods to catalog products for a nutrition diary. Be strict: a wrong product is worse than none.",
-  });
+  }));
   if (process.env.FOOD_MATCH_DEBUG) console.info("[pick]", question.name, "→", result.output.candidate, result.output.reason);
   const index = result.output.candidate;
   return index !== null && index >= 0 && index < question.candidates.length ? index : null;

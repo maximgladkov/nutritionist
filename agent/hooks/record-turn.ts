@@ -6,6 +6,7 @@ import { resolveAuthenticatedUserId } from "../../lib/identity";
 import { ASK_QUESTION_TOOL } from "../../lib/tool-categories";
 import { markLatency, sessionLatencyKey } from "../../lib/latency-log";
 import { prisma } from "../../lib/prisma";
+import { flushAiAnalytics } from "../../lib/ai-analytics";
 import { claimPendingAgentTurnAck } from "../../lib/agent-turn-ack";
 import {
   applyAckMessage,
@@ -182,6 +183,7 @@ export default defineHook({
         });
       });
       await drainAgentTurnPersist(ctx.session.id, turnId);
+      await flushAiAnalytics();
     },
   },
 });

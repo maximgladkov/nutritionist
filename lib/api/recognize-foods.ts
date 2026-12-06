@@ -1,4 +1,5 @@
 import { gateway, generateText, Output, type ModelMessage } from "ai";
+import { traceAiCall } from "../ai-analytics.ts";
 import { z } from "zod";
 import { catalogCountryContextText } from "../clock-context.ts";
 import type { FoodRecognizer } from "./deps.ts";
@@ -94,16 +95,17 @@ export const recognizeFoodsWithModel: FoodRecognizer = async (input) => {
     },
     ...input.images.map((image) => ({ data: image.bytes, mediaType: image.mediaType, type: "file" as const })),
   ];
-  const result = await generateText({
+  const modelId = process.env.FOOD_RECOGNITION_MODEL?.trim() || DEFAULT_MODEL_ID;
+  const result = await traceAiCall(`food_${input.source}`, modelId, () => generateText({
     messages: [{ content, role: "user" }] as ModelMessage[],
-    model: gateway(process.env.FOOD_RECOGNITION_MODEL?.trim() || DEFAULT_MODEL_ID),
+    model: gateway(modelId),
     abortSignal: AbortSignal.timeout(RECOGNITION_TIMEOUT_MS),
     output: Output.object({ schema: resultSchema }),
     // Recognition is a quick visual judgement; extended thinking roughly doubled the wait without
     // better results in our photo tests.
     providerOptions: { anthropic: { thinking: { type: "disabled" } }, gateway: { models: fallbackModels() } },
     system: "You identify foods for a nutrition diary. Never invent barcodes.",
-  });
+  }));
   // Models often send null for "not there"; the rest of the app expects the field left out.
   return {
     foods: result.output.foods.map(({ brand, position, servingSize, ...food }) => ({

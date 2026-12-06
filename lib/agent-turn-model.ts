@@ -50,6 +50,8 @@ export type AgentTurnToolMessage = {
   readonly input?: unknown;
   readonly isError?: boolean;
   readonly output?: unknown;
+  // When the tool answered, for how long it took.
+  readonly settledAt?: string;
   readonly stepIndex: number;
   readonly text?: string;
   readonly toolName: string;
@@ -276,6 +278,7 @@ export function applyToolResult(
       ...item,
       isError: input.isError,
       output: clipped,
+      settledAt: input.at,
       toolName: input.toolName || item.toolName,
     };
   });
@@ -291,6 +294,7 @@ export function applyToolResult(
         callId: input.callId,
         isError: input.isError,
         output: clipped,
+        settledAt: input.at,
         stepIndex: input.stepIndex,
         toolName: input.toolName,
         type: "tool" as const,

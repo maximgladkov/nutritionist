@@ -1,4 +1,5 @@
 import { embedMany, gateway } from "ai";
+import { traceAiCall } from "./ai-analytics.ts";
 
 // Meaning-based product search. Each catalog product gets one embedding of its names (every
 // language Open Food Facts has) and brand, so a search for "chicken" also finds "pollo asado".
@@ -31,7 +32,7 @@ export async function embedTexts(
   options: { purpose: "document" | "query"; signal?: AbortSignal },
 ): Promise<number[][]> {
   if (texts.length === 0) return [];
-  const { embeddings } = await embedMany({
+  const { embeddings } = await traceAiCall(`embeddings_${options.purpose}`, embeddingModelId(), () => embedMany({
     abortSignal: options.signal,
     maxParallelCalls: 4,
     model: gateway.embeddingModel(embeddingModelId()),
@@ -40,7 +41,7 @@ export async function embedTexts(
       openai: { dimensions: EMBEDDING_DIMENSIONS },
     },
     values: [...texts],
-  });
+  }));
   for (const embedding of embeddings) {
     if (embedding.length !== EMBEDDING_DIMENSIONS) {
       throw new Error(`Expected ${EMBEDDING_DIMENSIONS}-dimension embeddings, got ${embedding.length}.`);
