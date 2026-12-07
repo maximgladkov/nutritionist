@@ -164,9 +164,18 @@ export async function resolveImportCountries(client: Client): Promise<string[]> 
   return [...codes].sort();
 }
 
-export async function importOffProducts(mode: ImportMode): Promise<ImportStats> {
+// Countries the import should cover but that no full import has loaded yet. A country is added
+// as soon as one person's profile names it, and the daily files only carry products that changed
+// that day, so a new country needs one pass over the full dump to get its catalogue.
+export function countriesMissingFullImport(countryCodes: readonly string[], fullyImported: readonly string[]): string[] {
+  const done = new Set(fullyImported);
+  return countryCodes.filter((code) => !done.has(code));
+}
+
+export async function importOffProducts(requestedMode: ImportMode): Promise<ImportStats> {
+  let mode = requestedMode;
   const connectionString = directDatabaseUrl();
-  log(`Starting ${mode} import into ${databaseHost(connectionString)}`);
+  log(`Starting ${requestedMode} import into ${databaseHost(connectionString)}`);
   const client = new Client({ connectionString });
   log("Connecting to Postgres...");
   await client.connect();
@@ -176,6 +185,18 @@ export async function importOffProducts(mode: ImportMode): Promise<ImportStats> 
       throw new Error("No import countries. Set OFF_IMPORT_COUNTRIES or save a user profile country.");
     }
     log(`Countries: ${countryCodes.join(", ")}`);
+    if (mode === "delta") {
+      const state = await client.query<{ countryCodes: string[] | null }>(
+        `SELECT "countryCodes" FROM "OffImportState" WHERE "id" = $1`,
+        [STATE_ID],
+      );
+      const missing = countriesMissingFullImport(countryCodes, state.rows[0]?.countryCodes ?? []);
+      if (missing.length > 0) {
+        // One pass over the dump costs the same whatever the countries, so it loads them all.
+        log(`No full import yet for ${missing.join(", ")}: running a full import instead.`);
+        mode = "full";
+      }
+    }
     const stats: ImportStats = { applied: 0, countryCodes, mode, scanned: 0, skipped: 0 };
     if (mode === "full") {
       log("Downloading full JSONL dump (this can take a while)...");
@@ -238,14 +259,14 @@ async function importDeltas(
       `delta ${index}/${files.length} ${file}`,
     );
     latest = file;
+    // "countryCodes" records what a full import has loaded, so daily files leave it alone.
     await client.query(
       `INSERT INTO "OffImportState" ("id", "lastDeltaFile", "lastFullImportAt", "countryCodes", "updatedAt")
-       VALUES ($1, $2, NULL, $3, NOW())
+       VALUES ($1, $2, NULL, '{}', NOW())
        ON CONFLICT ("id") DO UPDATE SET
          "lastDeltaFile" = EXCLUDED."lastDeltaFile",
-         "countryCodes" = EXCLUDED."countryCodes",
          "updatedAt" = NOW()`,
-      [STATE_ID, latest, countryCodes],
+      [STATE_ID, latest],
     );
   }
 }

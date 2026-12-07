@@ -6,7 +6,14 @@ import {
   intersectCountryCodes,
   parseCountryList,
 } from "./off-country.ts";
-import { databaseHost, dedupeByBarcode, deltaFilesToApply, formatBytes, formatDuration } from "./off-import-run.ts";
+import {
+  countriesMissingFullImport,
+  databaseHost,
+  dedupeByBarcode,
+  deltaFilesToApply,
+  formatBytes,
+  formatDuration,
+} from "./off-import-run.ts";
 import { buildSearchSource, extractLocalizedNames, slimOffDocument, stripNullBytes } from "./off-import.ts";
 import { MIN_SEARCH_TOKEN_LENGTH, fuzzyTokenFilters, searchTokens } from "./product-search.ts";
 
@@ -180,5 +187,19 @@ describe("import progress helpers", () => {
     assert.equal(formatDuration(1500), "1s");
     assert.equal(formatDuration(125_000), "2m 5s");
     assert.equal(databaseHost("postgres://user:pass@db.prisma.io:5432/postgres"), "db.prisma.io:5432");
+  });
+});
+
+describe("countriesMissingFullImport", () => {
+  it("lists countries no full import has loaded yet", () => {
+    assert.deepEqual(countriesMissingFullImport(["ee", "es", "lv", "us"], ["ee", "es", "us"]), ["lv"]);
+  });
+
+  it("is empty when every country has had a full import", () => {
+    assert.deepEqual(countriesMissingFullImport(["es", "us"], ["es", "ru", "us"]), []);
+  });
+
+  it("needs everything before the first full import", () => {
+    assert.deepEqual(countriesMissingFullImport(["es", "lv"], []), ["es", "lv"]);
   });
 });
