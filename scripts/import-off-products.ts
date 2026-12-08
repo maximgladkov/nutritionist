@@ -12,7 +12,7 @@ const { values } = parseArgs({
 const mode = parseMode(values.mode);
 const stats = await importOffProducts(mode);
 console.log(
-  `[off-import] Finished ${stats.mode}: scanned ${stats.scanned.toLocaleString()}, imported ${stats.applied.toLocaleString()}, skipped ${stats.skipped.toLocaleString()}, countries: ${stats.countryCodes.join(",") || "none"}.`,
+  `[off-import] Finished ${stats.mode}: scanned ${stats.scanned.toLocaleString()}, kept ${stats.kept.toLocaleString()}, new or changed ${stats.applied.toLocaleString()}, skipped ${stats.skipped.toLocaleString()}, countries: ${stats.countryCodes.join(",") || "none"}.`,
 );
 
 function parseMode(value: string | undefined): ImportMode {

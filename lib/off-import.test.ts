@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { gzipSync } from "node:zlib";
 import {
   countryTagToIso,
   countryTagsToIsoCodes,
@@ -9,10 +10,13 @@ import {
 import {
   countriesMissingFullImport,
   databaseHost,
-  dedupeByBarcode,
   deltaFilesToApply,
   formatBytes,
   formatDuration,
+  jsonDocuments,
+  mergeStagingSql,
+  resumableDownload,
+  stagingRecord,
 } from "./off-import-run.ts";
 import { buildSearchSource, extractLocalizedNames, slimOffDocument, stripNullBytes } from "./off-import.ts";
 import { MIN_SEARCH_TOKEN_LENGTH, fuzzyTokenFilters, searchTokens } from "./product-search.ts";
@@ -140,33 +144,114 @@ describe("searchTokens", () => {
   });
 });
 
-describe("dedupeByBarcode", () => {
-  it("keeps one row per barcode and prefers the later lastModifiedAt", () => {
-    const older = {
-      allergens: null,
-      barcode: "3017624010701",
-      brands: "Ferrero",
-      countryCodes: ["fr"],
-      imageUrl: null,
-      ingredients: null,
-      lastModifiedAt: new Date("2024-01-01T00:00:00Z"),
-      name: "Nutella old",
-      names: {},
-      novaGroup: null,
-      nutriments: {},
-      nutriscoreGrade: null,
-      quantity: null,
-      searchSource: "Nutella old Ferrero",
-      servingSize: null,
-    };
-    const newer = { ...older, name: "Nutella", lastModifiedAt: new Date("2025-01-01T00:00:00Z") };
-    const other = { ...older, barcode: "3274080005003", name: "Eau" };
-    const unique = dedupeByBarcode([older, other, newer, other]);
-    assert.deepEqual(
-      unique.map((row) => row.barcode),
-      ["3017624010701", "3274080005003"],
+describe("staging merge", () => {
+  const product = {
+    allergens: null,
+    barcode: "3017624010701",
+    brands: "Ferrero",
+    countryCodes: ["fr"],
+    imageUrl: null,
+    ingredients: null,
+    lastModifiedAt: new Date("2024-01-01T00:00:00Z"),
+    name: "Nutella",
+    names: {},
+    novaGroup: null,
+    nutriments: {},
+    nutriscoreGrade: null,
+    quantity: null,
+    searchSource: "Nutella Ferrero",
+    servingSize: null,
+  };
+
+  it("sends edit times as UTC without a zone, matching the timestamp column", () => {
+    assert.equal(stagingRecord(product).lastModifiedAt, "2024-01-01T00:00:00.000");
+    assert.equal(stagingRecord({ ...product, lastModifiedAt: null }).lastModifiedAt, null);
+  });
+
+  it("keeps the latest row per barcode and rewrites only products that differ", () => {
+    const sql = mergeStagingSql("staging");
+    assert.match(sql, /SELECT DISTINCT ON \("barcode"\)/);
+    assert.match(sql, /ORDER BY "barcode", "lastModifiedAt" DESC NULLS LAST/);
+    assert.match(sql, /WHERE \("OffProduct"\."name", .*"OffProduct"\."lastModifiedAt"\) IS DISTINCT FROM \(EXCLUDED\."name", .*EXCLUDED\."lastModifiedAt"\)/);
+    assert.doesNotMatch(sql, /"OffProduct"\."barcode"/);
+  });
+});
+
+function fakeResponse(status: number, chunks: string[], headers: Record<string, string>, failAfter?: number) {
+  let index = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (failAfter === index) {
+        controller.error(new Error("other side closed"));
+      } else if (index >= chunks.length) {
+        controller.close();
+      } else {
+        controller.enqueue(new TextEncoder().encode(chunks[index]));
+      }
+      index += 1;
+    },
+  });
+  return new Response(body, { status, headers });
+}
+
+async function collect(stream: AsyncIterable<Uint8Array>): Promise<string> {
+  let text = "";
+  for await (const chunk of stream) {
+    text += new TextDecoder().decode(chunk);
+  }
+  return text;
+}
+
+describe("resumableDownload", () => {
+  it("resumes with a Range request after the connection drops", async () => {
+    const requests: Record<string, string>[] = [];
+    const text = await collect(
+      resumableDownload("https://example.test/file", {
+        retryDelayMs: () => 0,
+        fetchImpl: async (_url, headers) => {
+          requests.push(headers);
+          if (requests.length === 1) {
+            return fakeResponse(200, ["abc", "def", "never"], { "content-length": "9", etag: '"v1"' }, 2);
+          }
+          return fakeResponse(206, ["ghi"], {});
+        },
+      }),
     );
-    assert.equal(unique[0]?.name, "Nutella");
+    assert.equal(text, "abcdefghi");
+    assert.deepEqual(requests, [{}, { Range: "bytes=6-", "If-Range": '"v1"' }]);
+  });
+
+  it("refuses to splice when the server sends the whole file again", async () => {
+    let calls = 0;
+    await assert.rejects(
+      collect(
+        resumableDownload("https://example.test/file", {
+          retryDelayMs: () => 0,
+          fetchImpl: async () => {
+            calls += 1;
+            return calls === 1
+              ? fakeResponse(200, ["abc", "x"], { "content-length": "6" }, 1)
+              : fakeResponse(200, ["abcdef"], {});
+          },
+        }),
+      ),
+      /would not resume/,
+    );
+  });
+
+  it("gives up after the retry limit", async () => {
+    await assert.rejects(
+      collect(
+        resumableDownload("https://example.test/file", {
+          maxRetries: 2,
+          retryDelayMs: () => 0,
+          fetchImpl: async () => {
+            throw new Error("offline");
+          },
+        }),
+      ),
+      /Gave up .* after 2 retries/,
+    );
   });
 });
 
@@ -201,5 +286,46 @@ describe("countriesMissingFullImport", () => {
 
   it("needs everything before the first full import", () => {
     assert.deepEqual(countriesMissingFullImport(["es", "lv"], []), ["es", "lv"]);
+  });
+});
+
+describe("jsonDocuments", () => {
+  const gz = gzipSync(Buffer.from('{"code":"1"}\n{"code":"2"}\n{"code":"3"}\n'));
+
+  it("reads a gzipped dump across a resumed connection", async () => {
+    let calls = 0;
+    const codes: unknown[] = [];
+    for await (const document of jsonDocuments("https://example.test/dump.jsonl.gz", undefined, {
+      retryDelayMs: () => 0,
+      fetchImpl: async (_url, headers) => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(gz.subarray(0, 10), { status: 200, headers: { "content-length": String(gz.length) } });
+        }
+        assert.equal(headers.Range, "bytes=10-");
+        return new Response(gz.subarray(10), { status: 206 });
+      },
+    })) {
+      codes.push(document.code);
+    }
+    assert.deepEqual(codes, ["1", "2", "3"]);
+  });
+
+  it("fails instead of ending quietly when the download gives up", async () => {
+    const read = async () => {
+      for await (const _ of jsonDocuments("https://example.test/dump.jsonl.gz", undefined, {
+        maxRetries: 1,
+        retryDelayMs: () => 0,
+        fetchImpl: async (_url, headers) => {
+          if (headers.Range) {
+            throw new Error("offline");
+          }
+          return new Response(gz.subarray(0, 10), { status: 200, headers: { "content-length": String(gz.length) } });
+        },
+      })) {
+        // keep reading
+      }
+    };
+    await assert.rejects(read, /Gave up/);
   });
 });
