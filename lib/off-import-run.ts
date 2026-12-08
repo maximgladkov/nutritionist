@@ -404,12 +404,14 @@ async function mergeStaging(client: Client, label: string): Promise<number> {
   return changed;
 }
 
-async function* jsonDocuments(
+export async function* jsonDocuments(
   url: string,
-  progress: ReturnType<typeof createProgress>,
+  progress: ReturnType<typeof createProgress> = createProgress(url),
+  downloadOptions: ResumableDownloadOptions = {},
 ): AsyncGenerator<Record<string, unknown>> {
   log(`Fetching ${url}`);
   const download = resumableDownload(url, {
+    ...downloadOptions,
     onStart: (totalBytes) => {
       progress.setTotalBytes(totalBytes);
       log(totalBytes ? `Streaming ${formatBytes(totalBytes)} from ${url}` : `Streaming ${url}`);

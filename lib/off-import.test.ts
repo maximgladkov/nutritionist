@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { gzipSync } from "node:zlib";
 import {
   countryTagToIso,
   countryTagsToIsoCodes,
@@ -12,6 +13,7 @@ import {
   deltaFilesToApply,
   formatBytes,
   formatDuration,
+  jsonDocuments,
   mergeStagingSql,
   resumableDownload,
   stagingRecord,
@@ -284,5 +286,46 @@ describe("countriesMissingFullImport", () => {
 
   it("needs everything before the first full import", () => {
     assert.deepEqual(countriesMissingFullImport(["es", "lv"], []), ["es", "lv"]);
+  });
+});
+
+describe("jsonDocuments", () => {
+  const gz = gzipSync(Buffer.from('{"code":"1"}\n{"code":"2"}\n{"code":"3"}\n'));
+
+  it("reads a gzipped dump across a resumed connection", async () => {
+    let calls = 0;
+    const codes: unknown[] = [];
+    for await (const document of jsonDocuments("https://example.test/dump.jsonl.gz", undefined, {
+      retryDelayMs: () => 0,
+      fetchImpl: async (_url, headers) => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(gz.subarray(0, 10), { status: 200, headers: { "content-length": String(gz.length) } });
+        }
+        assert.equal(headers.Range, "bytes=10-");
+        return new Response(gz.subarray(10), { status: 206 });
+      },
+    })) {
+      codes.push(document.code);
+    }
+    assert.deepEqual(codes, ["1", "2", "3"]);
+  });
+
+  it("fails instead of ending quietly when the download gives up", async () => {
+    const read = async () => {
+      for await (const _ of jsonDocuments("https://example.test/dump.jsonl.gz", undefined, {
+        maxRetries: 1,
+        retryDelayMs: () => 0,
+        fetchImpl: async (_url, headers) => {
+          if (headers.Range) {
+            throw new Error("offline");
+          }
+          return new Response(gz.subarray(0, 10), { status: 200, headers: { "content-length": String(gz.length) } });
+        },
+      })) {
+        // keep reading
+      }
+    };
+    await assert.rejects(read, /Gave up/);
   });
 });
